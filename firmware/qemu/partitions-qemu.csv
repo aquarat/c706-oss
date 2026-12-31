@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Partition table for QEMU flash images only (tools/qemu.sh). Espressif's QEMU
+# accepts flash images of 2, 4, 8 or 16 MB, not the C706's 32 MB, so this is the
+# vendor table (../boards/MAGENE_C706/partitions-c706.csv) with ota_1 cut to
+# what fits below 16 MB. ota_0, where our image runs, is unchanged.
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x4000
+otadata,  data, ota,     0xd000,   0x2000
+phy_init, data, phy,     0xf000,   0x1000
+coredump, data, coredump,0x10000,  0x10000
+ota_0,    app,  ota_0,   0x20000,  0xEA6000
+ota_1,    app,  ota_1,   0xED0000, 0x130000

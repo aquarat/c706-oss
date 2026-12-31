@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Place d'Armes, Luxembourg": [
+   49.6115,
+   6.13
+  ],
+  "Gare de Luxembourg": [
+   49.5998,
+   6.1338
+  ],
+  "Philharmonie, Kirchberg": [
+   49.6187,
+   6.1406
+  ],
+  "Hôtel de Ville, Esch-sur-Alzette": [
+   49.4958,
+   5.9806
+  ],
+  "Audun-le-Tiche (France)": [
+   49.4728,
+   5.955
+  ]
+ },
+ "views": [
+  "Gare de Luxembourg",
+  "Hôtel de Ville, Esch-sur-Alzette"
+ ],
+ "trips": [
+  [
+   "Gare de Luxembourg",
+   "Place d'Armes, Luxembourg"
+  ],
+  [
+   "Place d'Armes, Luxembourg",
+   "Philharmonie, Kirchberg"
+  ],
+  [
+   "Hôtel de Ville, Esch-sur-Alzette",
+   "Audun-le-Tiche (France)"
+  ]
+ ],
+ "switch": []
+}

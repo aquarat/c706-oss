@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Rådhuspladsen, Copenhagen": [
+   55.6759,
+   12.569
+  ],
+  "The Little Mermaid, Copenhagen": [
+   55.6929,
+   12.5993
+  ],
+  "Copenhagen Central station": [
+   55.6727,
+   12.5646
+  ],
+  "Aarhus Cathedral": [
+   56.1567,
+   10.2108
+  ],
+  "Aarhus station": [
+   56.1502,
+   10.2045
+  ]
+ },
+ "views": [
+  "Rådhuspladsen, Copenhagen",
+  "Aarhus station"
+ ],
+ "trips": [
+  [
+   "Rådhuspladsen, Copenhagen",
+   "The Little Mermaid, Copenhagen"
+  ],
+  [
+   "Copenhagen Central station",
+   "Rådhuspladsen, Copenhagen"
+  ],
+  [
+   "Aarhus station",
+   "Aarhus Cathedral"
+  ]
+ ],
+ "switch": []
+}

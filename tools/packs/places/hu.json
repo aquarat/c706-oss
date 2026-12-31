@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Parliament, Budapest": [
+   47.5071,
+   19.0456
+  ],
+  "Heroes' Square, Budapest": [
+   47.515,
+   19.0778
+  ],
+  "Budapest-Keleti station": [
+   47.5003,
+   19.0839
+  ],
+  "Great Reformed Church, Debrecen": [
+   47.531,
+   21.6253
+  ],
+  "Debrecen station": [
+   47.5199,
+   21.629
+  ]
+ },
+ "views": [
+  "Parliament, Budapest",
+  "Debrecen station"
+ ],
+ "trips": [
+  [
+   "Parliament, Budapest",
+   "Heroes' Square, Budapest"
+  ],
+  [
+   "Budapest-Keleti station",
+   "Parliament, Budapest"
+  ],
+  [
+   "Debrecen station",
+   "Great Reformed Church, Debrecen"
+  ]
+ ],
+ "switch": []
+}

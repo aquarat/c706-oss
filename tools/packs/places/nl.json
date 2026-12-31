@@ -1,0 +1,51 @@
+{
+ "places": {
+  "Dam Square, Amsterdam": [
+   52.3731,
+   4.8926
+  ],
+  "Amsterdam Centraal": [
+   52.3791,
+   4.9003
+  ],
+  "Rijksmuseum, Amsterdam": [
+   52.36,
+   4.8852
+  ],
+  "Rotterdam Centraal": [
+   51.9244,
+   4.469
+  ],
+  "Erasmus Bridge, Rotterdam": [
+   51.9094,
+   4.4868
+  ],
+  "Markthal, Rotterdam": [
+   51.92,
+   4.4867
+  ]
+ },
+ "views": [
+  "Amsterdam Centraal",
+  "Rotterdam Centraal"
+ ],
+ "trips": [
+  [
+   "Amsterdam Centraal",
+   "Dam Square, Amsterdam"
+  ],
+  [
+   "Dam Square, Amsterdam",
+   "Rijksmuseum, Amsterdam"
+  ],
+  [
+   "Rotterdam Centraal",
+   "Erasmus Bridge, Rotterdam"
+  ],
+  [
+   "Markthal, Rotterdam",
+   "Rotterdam Centraal"
+  ]
+ ],
+ "switch": []
+}

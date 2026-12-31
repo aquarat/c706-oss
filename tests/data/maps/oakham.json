@@ -1,0 +1,17 @@
+{
+ "bounds": [
+  -0.76,
+  52.645,
+  -0.68,
+  52.69
+ ],
+ "built": "2026-12-28T00:00:00Z",
+ "format": 1,
+ "id": "test-oakham",
+ "labels": 1,
+ "name": "Oakham (test)",
+ "sha256": "9c50f221a4be9deac5ffaaf8ff1d362004b2ea434938f4c9bbab53202be48cc7",
+ "size": 152188,
+ "url": "oakham.c7m",
+ "version": "2026-12-27"
+}

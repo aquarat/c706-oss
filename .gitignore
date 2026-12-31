@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+build-*/
+firmware/micropython/
+firmware/out/
+sim/workdir/
+backups/
+*.so
+*.o
+.DS_Store
+/.claude/worktrees/

@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Build settings shared by Debug and Release. Secrets are not here: they
+// come from Secrets.xcconfig (untracked; copy Secrets.example.xcconfig) or,
+// in CI, from the workflow, which writes Secrets.xcconfig from the
+// STRAVA_CLIENT_ID variable and the STRAVA_CLIENT_SECRET secret.
+
+// Empty: the app runs, with Strava uploads off.
+STRAVA_CLIENT_ID =
+STRAVA_CLIENT_SECRET =
+// "//" starts a comment in xcconfig files; $() keeps the slashes.
+STRAVA_REDIRECT_URI = c706:/$()/localhost/strava
+
+// Signing on CI: profile names from ios/scripts/ci-signing.py (empty: automatic signing).
+C706_PROFILE_APP =
+C706_PROFILE_SHARE =
+
+#include? "Secrets.xcconfig"
+// DEVELOPMENT_TEAM (untracked; copy Local.xcconfig.example)
+#include? "Local.xcconfig"

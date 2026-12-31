@@ -1,0 +1,97 @@
+extmod/oofatfs: FAT fast seek for files opened read-only.
+
+SPDX-License-Identifier: GPL-3.0-or-later
+c706-micropython-oss, robustness round (decision 261228-104226-28, review H2):
+with FF_USE_FASTSEEK 0 every backward seek in FatFs walks the file's cluster
+chain from its first cluster (one FAT sector read per 128 clusters), which
+c606-oss measured at 2.4 s per 9-tile map view against 80 ms with fast seek.
+This turns fast seek on and gives every file opened with mode "r"/"rb" a
+cluster link map (CLMT): 16 entries in the file object, or a heap table of
+up to 4096 entries for a fragmented file; a file needing more keeps normal
+seeks. Files opened for writing are unchanged. Applied by
+`make -C firmware patch`.
+
+diff -ru a/extmod/vfs_fat_file.c b/extmod/vfs_fat_file.c
+--- a/extmod/vfs_fat_file.c	2026-12-28 10:54:51.597709468 +0000
++++ b/extmod/vfs_fat_file.c	2026-12-28 10:54:51.626191244 +0000
+@@ -59,11 +59,51 @@
+     [FR_INVALID_PARAMETER] = MP_EINVAL,
+ };
+ 
++// Fast seek (c706-micropython-oss): files opened read-only get a cluster
++// link map (FatFs CLMT), so a seek costs no walk of the FAT chain from the
++// start of the file. The map has CLMT_INLINE entries in the object, or a
++// heap table up to CLMT_MAX entries for a fragmented file; beyond that the
++// file uses normal seeks.
++#define CLMT_INLINE (16)
++#define CLMT_MAX (4096)
++
+ typedef struct _pyb_file_obj_t {
+     mp_obj_base_t base;
+     FIL fp;
++    #if FF_USE_FASTSEEK
++    DWORD *clmt_ext;
++    DWORD clmt[CLMT_INLINE];
++    #endif
+ } pyb_file_obj_t;
+ 
++#if FF_USE_FASTSEEK
++static void file_fast_seek(pyb_file_obj_t *o) {
++    o->clmt_ext = NULL;
++    o->clmt[0] = CLMT_INLINE;
++    o->fp.cltbl = o->clmt;
++    if (f_lseek(&o->fp, CREATE_LINKMAP) == FR_OK) {
++        return;
++    }
++    DWORD need = o->clmt[0];
++    o->fp.cltbl = NULL;
++    if (need <= CLMT_INLINE || need > CLMT_MAX) {
++        return;
++    }
++    DWORD *t = m_new_maybe(DWORD, need);
++    if (t == NULL) {
++        return;
++    }
++    t[0] = need;
++    o->fp.cltbl = t;
++    if (f_lseek(&o->fp, CREATE_LINKMAP) == FR_OK) {
++        o->clmt_ext = t;
++        return;
++    }
++    o->fp.cltbl = NULL;
++    m_del(DWORD, t, need);
++}
++#endif
++
+ static void file_obj_print(const mp_print_t *print, mp_obj_t self_in, mp_print_kind_t kind) {
+     (void)kind;
+     mp_printf(print, "<io.%s %p>", mp_obj_get_type_str(self_in), MP_OBJ_TO_PTR(self_in));
+@@ -242,6 +282,14 @@
+         f_lseek(&o->fp, f_size(&o->fp));
+     }
+ 
++    #if FF_USE_FASTSEEK
++    o->clmt_ext = NULL;
++    o->fp.cltbl = NULL;
++    if (mode == FA_READ) {
++        file_fast_seek(o);
++    }
++    #endif
++
+     return MP_OBJ_FROM_PTR(o);
+ }
+ MP_DEFINE_CONST_FUN_OBJ_3(fat_vfs_open_obj, fat_vfs_open);
+diff -ru a/lib/oofatfs/ffconf.h b/lib/oofatfs/ffconf.h
+--- a/lib/oofatfs/ffconf.h	2026-12-28 10:54:51.600709466 +0000
++++ b/lib/oofatfs/ffconf.h	2026-12-28 10:54:51.625984119 +0000
+@@ -73,7 +73,9 @@
+ /* This option switches f_mkfs() function. (0:Disable or 1:Enable) */
+ 
+ 
+-#define FF_USE_FASTSEEK 0
++#ifndef FF_USE_FASTSEEK
++#define FF_USE_FASTSEEK 1
++#endif
+ /* This option switches fast seek function. (0:Disable or 1:Enable) */
+ 
+ 

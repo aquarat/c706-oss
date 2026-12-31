@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Town Hall Square, Tallinn": [
+   59.437,
+   24.7454
+  ],
+  "Balti jaam, Tallinn": [
+   59.44,
+   24.7372
+  ],
+  "Kadriorg Palace, Tallinn": [
+   59.4385,
+   24.791
+  ],
+  "Town Hall Square, Tartu": [
+   58.3806,
+   26.7225
+  ],
+  "Tartu station": [
+   58.3735,
+   26.7091
+  ]
+ },
+ "views": [
+  "Balti jaam, Tallinn",
+  "Tartu station"
+ ],
+ "trips": [
+  [
+   "Balti jaam, Tallinn",
+   "Town Hall Square, Tallinn"
+  ],
+  [
+   "Town Hall Square, Tallinn",
+   "Kadriorg Palace, Tallinn"
+  ],
+  [
+   "Tartu station",
+   "Town Hall Square, Tartu"
+  ]
+ ],
+ "switch": []
+}

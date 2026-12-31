@@ -1,0 +1,209 @@
+{
+ "places": {
+  "Trafalgar Square": [
+   51.508,
+   -0.1281
+  ],
+  "St Paul's Cathedral": [
+   51.5138,
+   -0.0984
+  ],
+  "King's Cross station": [
+   51.5308,
+   -0.1238
+  ],
+  "Elephant and Castle": [
+   51.4946,
+   -0.1005
+  ],
+  "Paddington station": [
+   51.5154,
+   -0.1755
+  ],
+  "Camden Lock": [
+   51.5413,
+   -0.1457
+  ],
+  "Hampstead Heath, Parliament Hill": [
+   51.5596,
+   -0.1596
+  ],
+  "Brixton station": [
+   51.4627,
+   -0.1145
+  ],
+  "Cutty Sark, Greenwich": [
+   51.4828,
+   -0.0096
+  ],
+  "Stratford station": [
+   51.5416,
+   -0.0033
+  ],
+  "Battersea Power Station": [
+   51.4821,
+   -0.1446
+  ],
+  "Kingston station": [
+   51.4127,
+   -0.3012
+  ],
+  "Enfield Town station": [
+   51.6521,
+   -0.0791
+  ],
+  "Wembley Stadium": [
+   51.556,
+   -0.2796
+  ],
+  "Richmond station": [
+   51.4633,
+   -0.3013
+  ],
+  "Bromley South station": [
+   51.4,
+   0.0174
+  ],
+  "High Barnet station": [
+   51.6503,
+   -0.1943
+  ],
+  "Romford station": [
+   51.5748,
+   0.1832
+  ],
+  "Uxbridge station": [
+   51.5463,
+   -0.4786
+  ],
+  "Edinburgh Castle": [
+   55.9486,
+   -3.1999
+  ],
+  "Cardiff Castle": [
+   51.4823,
+   -3.1812
+  ],
+  "Belfast City Hall": [
+   54.5965,
+   -5.9301
+  ],
+  "Manchester Town Hall": [
+   53.4794,
+   -2.2446
+  ],
+  "Lerwick harbour": [
+   60.1547,
+   -1.1436
+  ],
+  "North Woolwich, ferry approach": [
+   51.4991,
+   0.0622
+  ],
+  "Woolwich Arsenal station": [
+   51.4899,
+   0.0692
+  ],
+  "Holyrood Palace": [
+   55.9527,
+   -3.1723
+  ],
+  "Salford Quays": [
+   53.4721,
+   -2.2965
+  ],
+  "Cardiff Bay": [
+   51.4634,
+   -3.1634
+  ],
+  "Titanic Belfast": [
+   54.6081,
+   -5.91
+  ]
+ },
+ "views": [
+  "Trafalgar Square",
+  "Edinburgh Castle",
+  "Cardiff Castle",
+  "Belfast City Hall",
+  "Manchester Town Hall",
+  "Lerwick harbour"
+ ],
+ "trips": [
+  [
+   "Trafalgar Square",
+   "St Paul's Cathedral"
+  ],
+  [
+   "King's Cross station",
+   "Elephant and Castle"
+  ],
+  [
+   "Paddington station",
+   "Camden Lock"
+  ],
+  [
+   "Hampstead Heath, Parliament Hill",
+   "Brixton station"
+  ],
+  [
+   "King's Cross station",
+   "Cutty Sark, Greenwich"
+  ],
+  [
+   "Stratford station",
+   "Battersea Power Station"
+  ],
+  [
+   "Trafalgar Square",
+   "Kingston station"
+  ],
+  [
+   "Trafalgar Square",
+   "Enfield Town station"
+  ],
+  [
+   "Wembley Stadium",
+   "Cutty Sark, Greenwich"
+  ],
+  [
+   "Richmond station",
+   "Stratford station"
+  ],
+  [
+   "Bromley South station",
+   "High Barnet station"
+  ],
+  [
+   "Kingston station",
+   "Romford station"
+  ],
+  [
+   "Uxbridge station",
+   "Romford station"
+  ],
+  [
+   "Edinburgh Castle",
+   "Holyrood Palace"
+  ],
+  [
+   "Manchester Town Hall",
+   "Salford Quays"
+  ],
+  [
+   "Cardiff Castle",
+   "Cardiff Bay"
+  ],
+  [
+   "Belfast City Hall",
+   "Titanic Belfast"
+  ]
+ ],
+ "switch": [
+  [
+   "North Woolwich, ferry approach",
+   "Woolwich Arsenal station",
+   "any"
+  ]
+ ]
+}

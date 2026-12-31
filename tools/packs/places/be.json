@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Grand-Place, Brussels": [
+   50.8467,
+   4.3525
+  ],
+  "Atomium, Brussels": [
+   50.8949,
+   4.3415
+  ],
+  "Brussels-South station": [
+   50.8357,
+   4.3363
+  ],
+  "Grote Markt, Antwerp": [
+   51.2213,
+   4.3997
+  ],
+  "Antwerpen-Centraal": [
+   51.2172,
+   4.4211
+  ]
+ },
+ "views": [
+  "Grand-Place, Brussels",
+  "Antwerpen-Centraal"
+ ],
+ "trips": [
+  [
+   "Grand-Place, Brussels",
+   "Atomium, Brussels"
+  ],
+  [
+   "Brussels-South station",
+   "Grand-Place, Brussels"
+  ],
+  [
+   "Antwerpen-Centraal",
+   "Grote Markt, Antwerp"
+  ]
+ ],
+ "switch": []
+}

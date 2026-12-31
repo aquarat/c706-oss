@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+:root { color-scheme: dark; }
+body { margin: 0; font: 14px system-ui, sans-serif; background: #1d1f22; color: #ddd; }
+main { display: flex; gap: 32px; padding: 24px; align-items: flex-start; }
+.mono { font-family: ui-monospace, monospace; font-size: 12px; }
+.muted { color: #888; }
+.hidden { display: none; }
+h1 { font-size: 18px; margin: 0 0 4px; }
+
+#stage { flex: none; }
+#device { position: relative; width: 384px; height: 584px; transform-origin: top left; }
+#device.scale2 { transform: scale(2); margin: 0 384px 584px 0; }
+#body { position: absolute; left: 12px; top: 0; width: 360px; height: 560px;
+  background: linear-gradient(#2b2d31, #222326); border-radius: 26px;
+  box-shadow: 0 0 0 2px #3a3c40, 0 8px 24px #0008; }
+#bezel { position: absolute; left: 20px; top: 30px; width: 320px; height: 480px;
+  background: #000; outline: 3px solid #111; }
+#screen { display: block; width: 320px; height: 480px; image-rendering: pixelated; cursor: crosshair; }
+.usb { position: absolute; left: 160px; bottom: -3px; width: 40px; height: 7px;
+  background: #111; border-radius: 4px; }
+
+.key { position: absolute; width: 14px; height: 54px; padding: 0; border: 1px solid #555;
+  background: #3b3e44; color: #bbb; font-size: 9px; border-radius: 4px; cursor: pointer; }
+.key.left { left: 0; }
+#key0 { top: 80px; }
+#key4 { top: 190px; }
+#key3 { top: 260px; }
+.key.bottom { width: 54px; height: 14px; top: 566px; }
+#key1 { left: 82px; }
+#key2 { left: 248px; }
+.key.down { background: #8a6d1d; color: #fff; }
+.key.held { background: #b33; color: #fff; }
+
+#panel { flex: 1; max-width: 640px; }
+fieldset { border: 1px solid #3a3c40; margin: 10px 0; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0; }
+#seek { width: 100%; }
+.remote { display: grid; grid-template-columns: auto repeat(3, 64px); gap: 4px 8px; align-items: center; }
+.remote button { padding: 3px 4px; }
+.remote button.flash { background: #8a6d1d; color: #fff; }
+#axsbox.off .remote { opacity: 0.4; }
+kbd { font-family: ui-monospace, monospace; font-size: 11px; border: 1px solid #555; border-radius: 3px; padding: 0 3px; }
+.ble-state { font-size: 11px; }
+button { background: #33363b; color: #ddd; border: 1px solid #555; border-radius: 4px; padding: 3px 10px; }
+button:hover { background: #3d4046; }
+#status { background: #16171a; padding: 8px; white-space: pre-wrap; }
+#error { background: #3a1616; color: #f99; padding: 8px; white-space: pre-wrap; }
+#log { max-height: 220px; overflow: auto; background: #16171a; padding: 8px; }

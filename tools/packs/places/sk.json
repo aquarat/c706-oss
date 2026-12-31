@@ -1,0 +1,51 @@
+{
+ "places": {
+  "Bratislava Castle": [
+   48.1421,
+   17.1
+  ],
+  "Hlavné námestie, Bratislava": [
+   48.1437,
+   17.1088
+  ],
+  "Bratislava hlavná stanica": [
+   48.1584,
+   17.1063
+  ],
+  "St Elisabeth Cathedral, Košice": [
+   48.7206,
+   21.2582
+  ],
+  "Košice station": [
+   48.7225,
+   21.2672
+  ],
+  "Kittsee (Austria)": [
+   48.092,
+   17.066
+  ]
+ },
+ "views": [
+  "Bratislava hlavná stanica",
+  "Košice station"
+ ],
+ "trips": [
+  [
+   "Bratislava hlavná stanica",
+   "Hlavné námestie, Bratislava"
+  ],
+  [
+   "Hlavné námestie, Bratislava",
+   "Bratislava Castle"
+  ],
+  [
+   "Košice station",
+   "St Elisabeth Cathedral, Košice"
+  ],
+  [
+   "Hlavné námestie, Bratislava",
+   "Kittsee (Austria)"
+  ]
+ ],
+ "switch": []
+}

@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Senate Square, Helsinki": [
+   60.1695,
+   24.9525
+  ],
+  "Helsinki Central station": [
+   60.1719,
+   24.9414
+  ],
+  "Olympic Stadium, Helsinki": [
+   60.1867,
+   24.927
+  ],
+  "Keskustori, Tampere": [
+   61.4978,
+   23.761
+  ],
+  "Tampere station": [
+   61.4985,
+   23.7731
+  ]
+ },
+ "views": [
+  "Helsinki Central station",
+  "Tampere station"
+ ],
+ "trips": [
+  [
+   "Helsinki Central station",
+   "Senate Square, Helsinki"
+  ],
+  [
+   "Senate Square, Helsinki",
+   "Olympic Stadium, Helsinki"
+  ],
+  [
+   "Tampere station",
+   "Keskustori, Tampere"
+  ]
+ ],
+ "switch": []
+}

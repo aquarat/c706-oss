@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Stephansdom, Vienna": [
+   48.2085,
+   16.3731
+  ],
+  "Schönbrunn Palace, Vienna": [
+   48.1849,
+   16.3122
+  ],
+  "Wien Hauptbahnhof": [
+   48.1851,
+   16.3757
+  ],
+  "Hauptplatz, Graz": [
+   47.0707,
+   15.4382
+  ],
+  "Graz Hauptbahnhof": [
+   47.0723,
+   15.4167
+  ]
+ },
+ "views": [
+  "Stephansdom, Vienna",
+  "Graz Hauptbahnhof"
+ ],
+ "trips": [
+  [
+   "Stephansdom, Vienna",
+   "Schönbrunn Palace, Vienna"
+  ],
+  [
+   "Wien Hauptbahnhof",
+   "Stephansdom, Vienna"
+  ],
+  [
+   "Graz Hauptbahnhof",
+   "Hauptplatz, Graz"
+  ]
+ ],
+ "switch": []
+}

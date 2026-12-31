@@ -1,0 +1,43 @@
+{
+ "places": {
+  "City Gate, Valletta": [
+   35.8963,
+   14.5079
+  ],
+  "Upper Barrakka Gardens, Valletta": [
+   35.8949,
+   14.5125
+  ],
+  "Sliema promenade": [
+   35.9105,
+   14.504
+  ],
+  "Mdina Gate": [
+   35.8858,
+   14.4025
+  ],
+  "Rotunda of Mosta": [
+   35.9097,
+   14.4258
+  ]
+ },
+ "views": [
+  "City Gate, Valletta",
+  "Mdina Gate"
+ ],
+ "trips": [
+  [
+   "City Gate, Valletta",
+   "Sliema promenade"
+  ],
+  [
+   "Upper Barrakka Gardens, Valletta",
+   "City Gate, Valletta"
+  ],
+  [
+   "Mdina Gate",
+   "Rotunda of Mosta"
+  ]
+ ],
+ "switch": []
+}

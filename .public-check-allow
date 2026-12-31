@@ -1,0 +1,10 @@
+# Intended matches for the publish-time safety check of this repository.
+# The public map pack host is meant to be public:
+match:internal-domain c706-packs\.aquarat\.co\.uk
+# The C706's own Wi-Fi access point, and made-up station addresses in tests:
+match:private-ip 192\.168\.4\.1|192\.168\.1\.1|192\.168\.1\.77
+# Subject e-mail addresses inside the public CA certificates the firmware trusts:
+path:email src/c706/wifi/certs.py
+# Token store types and test fixtures, not secrets:
+path:secret-assignment ios/Packages/Integrations/Sources/Strava/TokenStore.swift
+path:secret-assignment ios/Packages/Integrations/Tests/StravaTests/StravaClientTests.swift

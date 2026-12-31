@@ -1,0 +1,51 @@
+{
+ "places": {
+  "Castle Square, Warsaw": [
+   52.2476,
+   21.0136
+  ],
+  "Palace of Culture and Science, Warsaw": [
+   52.2318,
+   21.006
+  ],
+  "Łazienki Palace, Warsaw": [
+   52.215,
+   21.0353
+  ],
+  "Main Market Square, Kraków": [
+   50.0617,
+   19.9373
+  ],
+  "Wawel Castle, Kraków": [
+   50.0541,
+   19.9354
+  ],
+  "Kraków Główny": [
+   50.0677,
+   19.9476
+  ]
+ },
+ "views": [
+  "Palace of Culture and Science, Warsaw",
+  "Kraków Główny"
+ ],
+ "trips": [
+  [
+   "Palace of Culture and Science, Warsaw",
+   "Castle Square, Warsaw"
+  ],
+  [
+   "Castle Square, Warsaw",
+   "Łazienki Palace, Warsaw"
+  ],
+  [
+   "Kraków Główny",
+   "Main Market Square, Kraków"
+  ],
+  [
+   "Main Market Square, Kraków",
+   "Wawel Castle, Kraków"
+  ]
+ ],
+ "switch": []
+}

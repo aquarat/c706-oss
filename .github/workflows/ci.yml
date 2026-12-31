@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Tests and the firmware build for every push and pull request, on GitHub-hosted runners
+# only. Pull requests from forks run with a read-only token and no secrets.
+#
+# - test: host C library, pytest, and the MicroPython gate (unix port of the pinned
+#   MicroPython, built natively in the job).
+# - firmware: the ESP32-S3 image in the pinned ESP-IDF image (same digest as
+#   firmware/Dockerfile). Uploads the .bin, its sha256, the ELF and build-info.json.
+# Nothing here touches hardware.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests and MicroPython gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Install Python tools
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet pytest pillow fitdecode
+      - name: Host library, pytest, MicroPython gate
+        env:
+          C706_MPUNIX_NATIVE: '1'
+          C706_UI_MPY_LONG: '1'
+        run: tools/test.sh
+
+  firmware:
+    name: Firmware image
+    runs-on: ubuntu-24.04
+    container:
+      # ESP-IDF v5.4.2, multi-arch index digest; keep in step with firmware/Dockerfile.
+      image: docker.io/espressif/idf:v5.4.2@sha256:4317595a911886e04cbc6d731315d5fc2918e510b6733fc7d03381ab2d270082
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Build
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory '*'
+          source "$IDF_PATH/export.sh" > /dev/null
+          make -C firmware -j"$(nproc)" firmware
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c706-firmware
+          path: |
+            firmware/out/c706-micropython.bin
+            firmware/out/c706-micropython.bin.sha256
+            firmware/out/c706-micropython.elf
+            firmware/out/build-info.json
+          if-no-files-found: error

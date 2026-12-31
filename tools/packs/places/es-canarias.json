@@ -1,0 +1,107 @@
+{
+ "places": {
+  "Parque Santa Catalina, Las Palmas": [
+   28.1404,
+   -15.43
+  ],
+  "Catedral de Santa Ana, Las Palmas": [
+   28.1008,
+   -15.4146
+  ],
+  "Auditorio Alfredo Kraus, Las Palmas": [
+   28.1297,
+   -15.449
+  ],
+  "Jardín Botánico Viera y Clavijo, Tafira": [
+   28.0647,
+   -15.462
+  ],
+  "Telde, Basílica de San Juan": [
+   27.9946,
+   -15.417
+  ],
+  "Plaza de España, Santa Cruz de Tenerife": [
+   28.4674,
+   -16.2474
+  ],
+  "Auditorio de Tenerife": [
+   28.4563,
+   -16.2513
+  ],
+  "Parque García Sanabria, Santa Cruz": [
+   28.4721,
+   -16.2548
+  ],
+  "Catedral de La Laguna": [
+   28.4886,
+   -16.3163
+  ],
+  "Playa de Las Teresitas": [
+   28.5086,
+   -16.1858
+  ],
+  "Órzola harbour, Lanzarote": [
+   29.2236,
+   -13.4523
+  ],
+  "Caleta de Sebo, La Graciosa": [
+   29.2302,
+   -13.5022
+  ],
+  "Los Cristianos harbour, Tenerife": [
+   28.0489,
+   -16.7163
+  ],
+  "San Sebastián de La Gomera, harbour": [
+   28.0881,
+   -17.1088
+  ]
+ },
+ "views": [
+  "Parque Santa Catalina, Las Palmas",
+  "Plaza de España, Santa Cruz de Tenerife",
+  "Catedral de La Laguna",
+  "Caleta de Sebo, La Graciosa"
+ ],
+ "trips": [
+  [
+   "Parque Santa Catalina, Las Palmas",
+   "Catedral de Santa Ana, Las Palmas"
+  ],
+  [
+   "Parque Santa Catalina, Las Palmas",
+   "Auditorio Alfredo Kraus, Las Palmas"
+  ],
+  [
+   "Catedral de Santa Ana, Las Palmas",
+   "Jardín Botánico Viera y Clavijo, Tafira"
+  ],
+  [
+   "Catedral de Santa Ana, Las Palmas",
+   "Telde, Basílica de San Juan"
+  ],
+  [
+   "Plaza de España, Santa Cruz de Tenerife",
+   "Auditorio de Tenerife"
+  ],
+  [
+   "Plaza de España, Santa Cruz de Tenerife",
+   "Parque García Sanabria, Santa Cruz"
+  ],
+  [
+   "Plaza de España, Santa Cruz de Tenerife",
+   "Catedral de La Laguna"
+  ],
+  [
+   "Plaza de España, Santa Cruz de Tenerife",
+   "Playa de Las Teresitas"
+  ]
+ ],
+ "switch": [
+  [
+   "Órzola harbour, Lanzarote",
+   "Caleta de Sebo, La Graciosa",
+   "ferry"
+  ]
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Prešeren Square, Ljubljana": [
+   46.0514,
+   14.506
+  ],
+  "Ljubljana station": [
+   46.0581,
+   14.5108
+  ],
+  "Tivoli Park, Ljubljana": [
+   46.0545,
+   14.495
+  ],
+  "Main Square, Maribor": [
+   46.5576,
+   15.6455
+  ],
+  "Maribor station": [
+   46.5618,
+   15.6573
+  ]
+ },
+ "views": [
+  "Ljubljana station",
+  "Maribor station"
+ ],
+ "trips": [
+  [
+   "Ljubljana station",
+   "Prešeren Square, Ljubljana"
+  ],
+  [
+   "Prešeren Square, Ljubljana",
+   "Tivoli Park, Ljubljana"
+  ],
+  [
+   "Maribor station",
+   "Main Square, Maribor"
+  ]
+ ],
+ "switch": []
+}

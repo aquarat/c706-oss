@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Palace of the Parliament, Bucharest": [
+   44.4275,
+   26.0875
+  ],
+  "Arcul de Triumf, Bucharest": [
+   44.4672,
+   26.0781
+  ],
+  "Gara de Nord, Bucharest": [
+   44.4462,
+   26.0752
+  ],
+  "Piața Unirii, Cluj-Napoca": [
+   46.7694,
+   23.5899
+  ],
+  "Cluj-Napoca station": [
+   46.7843,
+   23.5866
+  ]
+ },
+ "views": [
+  "Gara de Nord, Bucharest",
+  "Cluj-Napoca station"
+ ],
+ "trips": [
+  [
+   "Gara de Nord, Bucharest",
+   "Palace of the Parliament, Bucharest"
+  ],
+  [
+   "Palace of the Parliament, Bucharest",
+   "Arcul de Triumf, Bucharest"
+  ],
+  [
+   "Cluj-Napoca station",
+   "Piața Unirii, Cluj-Napoca"
+  ]
+ ],
+ "switch": []
+}

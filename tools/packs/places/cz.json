@@ -1,0 +1,47 @@
+{
+ "places": {
+  "Old Town Square, Prague": [
+   50.0875,
+   14.4213
+  ],
+  "Prague Castle": [
+   50.0909,
+   14.4005
+  ],
+  "Praha hlavní nádraží": [
+   50.0832,
+   14.4353
+  ],
+  "Náměstí Svobody, Brno": [
+   49.1951,
+   16.6083
+  ],
+  "Špilberk Castle, Brno": [
+   49.1947,
+   16.5994
+  ],
+  "Brno hlavní nádraží": [
+   49.1903,
+   16.6127
+  ]
+ },
+ "views": [
+  "Old Town Square, Prague",
+  "Brno hlavní nádraží"
+ ],
+ "trips": [
+  [
+   "Old Town Square, Prague",
+   "Prague Castle"
+  ],
+  [
+   "Praha hlavní nádraží",
+   "Old Town Square, Prague"
+  ],
+  [
+   "Brno hlavní nádraží",
+   "Špilberk Castle, Brno"
+  ]
+ ],
+ "switch": []
+}

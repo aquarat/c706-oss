@@ -1,0 +1,17 @@
+{
+ "bounds": [
+  -0.15,
+  50.76,
+  -0.125,
+  50.826
+ ],
+ "built": "2026-12-28T00:00:00Z",
+ "format": 1,
+ "id": "test-brighton",
+ "labels": 1,
+ "name": "Brighton (test)",
+ "sha256": "b0e177e7b55679c15089c5425bb75430e284d7f38d1d0a485017e5085b0273ad",
+ "size": 129805,
+ "url": "brighton.c7m",
+ "version": "2026-12-27"
+}

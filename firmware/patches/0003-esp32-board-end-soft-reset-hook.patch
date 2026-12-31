@@ -1,0 +1,26 @@
+esp32: a board hook at the start of the soft reset, before the heap is swept.
+
+SPDX-License-Identifier: GPL-3.0-or-later
+MICROPY_BOARD_END_SOFT_RESET() (as the stm32 and rp2 ports have one) runs
+first at soft_reset_exit, before BLE, threads and gc_sweep_all(). The C706
+board uses it to cancel and wait for the c7map core-0 raster worker, which
+may be drawing into a surface or reading tile payloads that the sweep's
+finalisers free (decision 261230-003452-106). Applied by `make -C firmware patch`.
+
+diff --git a/ports/esp32/main.c b/ports/esp32/main.c
+index 697f4ef..449ef7f 100644
+--- a/ports/esp32/main.c
++++ b/ports/esp32/main.c
+@@ -184,6 +184,12 @@ soft_reset:
+ 
+ soft_reset_exit:
+ 
++    #ifdef MICROPY_BOARD_END_SOFT_RESET
++    // stop board-level native work that uses Python-owned memory before the
++    // heap is swept (c706: the c7map raster worker)
++    MICROPY_BOARD_END_SOFT_RESET();
++    #endif
++
+     #if MICROPY_BLUETOOTH_NIMBLE
+     mp_bluetooth_deinit();
+     #endif

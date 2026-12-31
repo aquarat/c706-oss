@@ -1,0 +1,228 @@
+{
+ "places": {
+  "V&A Waterfront, Clock Tower": [
+   -33.9064,
+   18.4219
+  ],
+  "Cape Town station": [
+   -33.9221,
+   18.4257
+  ],
+  "Company's Garden, Cape Town": [
+   -33.9285,
+   18.4168
+  ],
+  "Sea Point Pavilion": [
+   -33.92,
+   18.383
+  ],
+  "Kirstenbosch, Gate 1": [
+   -33.9875,
+   18.4327
+  ],
+  "Muizenberg station": [
+   -34.1085,
+   18.4703
+  ],
+  "Camps Bay beach": [
+   -33.951,
+   18.378
+  ],
+  "Hout Bay harbour": [
+   -34.0497,
+   18.3473
+  ],
+  "Bloubergstrand": [
+   -33.8001,
+   18.4612
+  ],
+  "Simon's Town station": [
+   -34.1876,
+   18.4316
+  ],
+  "Park Station, Johannesburg": [
+   -26.1975,
+   28.042
+  ],
+  "Constitution Hill": [
+   -26.189,
+   28.0428
+  ],
+  "Zoo Lake": [
+   -26.1575,
+   28.0293
+  ],
+  "Nelson Mandela Square, Sandton": [
+   -26.1076,
+   28.0548
+  ],
+  "Rosebank station": [
+   -26.1458,
+   28.0438
+  ],
+  "Vilakazi Street, Soweto": [
+   -26.2383,
+   27.9086
+  ],
+  "FNB Stadium": [
+   -26.2347,
+   27.9825
+  ],
+  "Wits University, Great Hall": [
+   -26.1917,
+   28.0305
+  ],
+  "Melville, 7th Street": [
+   -26.1756,
+   28.008
+  ],
+  "Union Buildings, Pretoria": [
+   -25.7402,
+   28.212
+  ],
+  "Church Square, Pretoria": [
+   -25.7461,
+   28.1881
+  ],
+  "Durban City Hall": [
+   -29.8587,
+   31.0262
+  ],
+  "Moses Mabhida Stadium": [
+   -29.829,
+   31.0303
+  ],
+  "University of Cape Town, upper campus": [
+   -33.9577,
+   18.4612
+  ],
+  "Rhodes Memorial": [
+   -33.9523,
+   18.4595
+  ],
+  "Kingsway, Maseru (Lesotho)": [
+   -29.3127,
+   27.4868
+  ],
+  "Ladybrand": [
+   -29.195,
+   27.457
+  ],
+  "Mbabane, Swazi Plaza (Eswatini)": [
+   -26.3229,
+   31.1439
+  ],
+  "Ezulwini (Eswatini)": [
+   -26.422,
+   31.166
+  ]
+ },
+ "views": [
+  "Cape Town station",
+  "Park Station, Johannesburg",
+  "Church Square, Pretoria",
+  "Durban City Hall",
+  "Muizenberg station",
+  "Kingsway, Maseru (Lesotho)",
+  "Mbabane, Swazi Plaza (Eswatini)"
+ ],
+ "trips": [
+  [
+   "Cape Town station",
+   "V&A Waterfront, Clock Tower"
+  ],
+  [
+   "Cape Town station",
+   "Company's Garden, Cape Town"
+  ],
+  [
+   "V&A Waterfront, Clock Tower",
+   "Sea Point Pavilion"
+  ],
+  [
+   "Cape Town station",
+   "University of Cape Town, upper campus"
+  ],
+  [
+   "Cape Town station",
+   "Kirstenbosch, Gate 1"
+  ],
+  [
+   "Sea Point Pavilion",
+   "Camps Bay beach"
+  ],
+  [
+   "Camps Bay beach",
+   "Hout Bay harbour"
+  ],
+  [
+   "Cape Town station",
+   "Bloubergstrand"
+  ],
+  [
+   "Cape Town station",
+   "Muizenberg station"
+  ],
+  [
+   "Muizenberg station",
+   "Simon's Town station"
+  ],
+  [
+   "Park Station, Johannesburg",
+   "Constitution Hill"
+  ],
+  [
+   "Park Station, Johannesburg",
+   "Wits University, Great Hall"
+  ],
+  [
+   "Park Station, Johannesburg",
+   "Zoo Lake"
+  ],
+  [
+   "Zoo Lake",
+   "Rosebank station"
+  ],
+  [
+   "Rosebank station",
+   "Nelson Mandela Square, Sandton"
+  ],
+  [
+   "Park Station, Johannesburg",
+   "Nelson Mandela Square, Sandton"
+  ],
+  [
+   "Park Station, Johannesburg",
+   "FNB Stadium"
+  ],
+  [
+   "FNB Stadium",
+   "Vilakazi Street, Soweto"
+  ],
+  [
+   "Melville, 7th Street",
+   "Zoo Lake"
+  ],
+  [
+   "Church Square, Pretoria",
+   "Union Buildings, Pretoria"
+  ],
+  [
+   "Durban City Hall",
+   "Moses Mabhida Stadium"
+  ],
+  [
+   "Cape Town station",
+   "Rhodes Memorial"
+  ],
+  [
+   "Kingsway, Maseru (Lesotho)",
+   "Ladybrand"
+  ],
+  [
+   "Mbabane, Swazi Plaza (Eswatini)",
+   "Ezulwini (Eswatini)"
+  ]
+ ],
+ "switch": []
+}

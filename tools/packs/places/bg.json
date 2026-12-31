@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Alexander Nevsky Cathedral, Sofia": [
+   42.6959,
+   23.3328
+  ],
+  "National Palace of Culture, Sofia": [
+   42.6847,
+   23.319
+  ],
+  "Sofia Central station": [
+   42.7121,
+   23.3214
+  ],
+  "Ancient Theatre, Plovdiv": [
+   42.1467,
+   24.751
+  ],
+  "Plovdiv Central station": [
+   42.1347,
+   24.7413
+  ]
+ },
+ "views": [
+  "Sofia Central station",
+  "Plovdiv Central station"
+ ],
+ "trips": [
+  [
+   "Sofia Central station",
+   "Alexander Nevsky Cathedral, Sofia"
+  ],
+  [
+   "Alexander Nevsky Cathedral, Sofia",
+   "National Palace of Culture, Sofia"
+  ],
+  [
+   "Plovdiv Central station",
+   "Ancient Theatre, Plovdiv"
+  ]
+ ],
+ "switch": []
+}

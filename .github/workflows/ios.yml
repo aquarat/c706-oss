@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Companion app checks for pushes and pull requests that touch it, on GitHub-hosted macOS
+# runners, with no secrets: Swift package tests, the app with its share extension built for
+# the Simulator (unsigned), and an unsigned device archive checked by
+# ios/scripts/check-archive.py. Signed builds are not made here (docs/design/ios-app.md,
+# "Building and signing your own copy").
+name: iOS
+
+on:
+  push:
+    paths:
+      - "ios/**"
+      - "tests/fixtures/link/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - "tests/fixtures/link/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: Swift tests, app + share extension (Simulator), unsigned archive
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Tools
+        run: ios/scripts/ci.sh tools
+      - name: Swift package tests
+        run: ios/scripts/ci.sh swift
+      - name: App build (Simulator, unsigned)
+        run: ios/scripts/ci.sh build
+      - name: Device archive, unsigned, and checks
+        run: ios/scripts/ci.sh archive

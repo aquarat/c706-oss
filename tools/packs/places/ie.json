@@ -1,0 +1,59 @@
+{
+ "places": {
+  "Trinity College, Dublin": [
+   53.3438,
+   -6.2546
+  ],
+  "St Stephen's Green, Dublin": [
+   53.3382,
+   -6.2591
+  ],
+  "Dublin Heuston station": [
+   53.3464,
+   -6.2928
+  ],
+  "Connolly station, Dublin": [
+   53.3509,
+   -6.25
+  ],
+  "St Patrick's Street, Cork": [
+   51.8985,
+   -8.4738
+  ],
+  "Cork Kent station": [
+   51.9017,
+   -8.4583
+  ],
+  "Belfast City Hall": [
+   54.5964,
+   -5.9301
+  ],
+  "Titanic Belfast": [
+   54.6081,
+   -5.9099
+  ]
+ },
+ "views": [
+  "Dublin Heuston station",
+  "Cork Kent station"
+ ],
+ "trips": [
+  [
+   "Dublin Heuston station",
+   "Trinity College, Dublin"
+  ],
+  [
+   "Connolly station, Dublin",
+   "St Stephen's Green, Dublin"
+  ],
+  [
+   "Cork Kent station",
+   "St Patrick's Street, Cork"
+  ],
+  [
+   "Belfast City Hall",
+   "Titanic Belfast"
+  ]
+ ],
+ "switch": []
+}

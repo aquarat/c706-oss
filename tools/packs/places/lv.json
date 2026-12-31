@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Freedom Monument, Riga": [
+   56.9514,
+   24.1133
+  ],
+  "Riga Central station": [
+   56.9466,
+   24.1206
+  ],
+  "Riga Cathedral": [
+   56.949,
+   24.1048
+  ],
+  "Daugavpils station": [
+   55.871,
+   26.5146
+  ],
+  "Unity Square, Daugavpils": [
+   55.8742,
+   26.534
+  ]
+ },
+ "views": [
+  "Riga Central station",
+  "Daugavpils station"
+ ],
+ "trips": [
+  [
+   "Riga Central station",
+   "Freedom Monument, Riga"
+  ],
+  [
+   "Freedom Monument, Riga",
+   "Riga Cathedral"
+  ],
+  [
+   "Daugavpils station",
+   "Unity Square, Daugavpils"
+  ]
+ ],
+ "switch": []
+}

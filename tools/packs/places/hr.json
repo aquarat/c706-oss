@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Ban Jelačić Square, Zagreb": [
+   45.8131,
+   15.9772
+  ],
+  "Zagreb Glavni kolodvor": [
+   45.8045,
+   15.9787
+  ],
+  "Maksimir Park, Zagreb": [
+   45.8236,
+   16.0186
+  ],
+  "Diocletian's Palace, Split": [
+   43.5081,
+   16.4402
+  ],
+  "Poljud stadium, Split": [
+   43.5197,
+   16.4317
+  ]
+ },
+ "views": [
+  "Zagreb Glavni kolodvor",
+  "Diocletian's Palace, Split"
+ ],
+ "trips": [
+  [
+   "Zagreb Glavni kolodvor",
+   "Ban Jelačić Square, Zagreb"
+  ],
+  [
+   "Ban Jelačić Square, Zagreb",
+   "Maksimir Park, Zagreb"
+  ],
+  [
+   "Diocletian's Palace, Split",
+   "Poljud stadium, Split"
+  ]
+ ],
+ "switch": []
+}

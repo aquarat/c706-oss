@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Eleftheria Square, Nicosia": [
+   35.1703,
+   33.3608
+  ],
+  "University of Cyprus, Nicosia": [
+   35.1455,
+   33.4122
+  ],
+  "Cyprus Museum, Nicosia": [
+   35.172,
+   33.3555
+  ],
+  "Limassol Castle": [
+   34.6719,
+   33.0414
+  ],
+  "Municipal Garden, Limassol": [
+   34.6869,
+   33.0531
+  ]
+ },
+ "views": [
+  "Eleftheria Square, Nicosia",
+  "Limassol Castle"
+ ],
+ "trips": [
+  [
+   "Eleftheria Square, Nicosia",
+   "University of Cyprus, Nicosia"
+  ],
+  [
+   "Cyprus Museum, Nicosia",
+   "Eleftheria Square, Nicosia"
+  ],
+  [
+   "Limassol Castle",
+   "Municipal Garden, Limassol"
+  ]
+ ],
+ "switch": []
+}

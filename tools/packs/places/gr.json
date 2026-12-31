@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Syntagma Square, Athens": [
+   37.9755,
+   23.7348
+  ],
+  "Acropolis Museum, Athens": [
+   37.9685,
+   23.7286
+  ],
+  "Panathenaic Stadium, Athens": [
+   37.9683,
+   23.7411
+  ],
+  "White Tower, Thessaloniki": [
+   40.6264,
+   22.9484
+  ],
+  "Aristotelous Square, Thessaloniki": [
+   40.6325,
+   22.9409
+  ]
+ },
+ "views": [
+  "Syntagma Square, Athens",
+  "White Tower, Thessaloniki"
+ ],
+ "trips": [
+  [
+   "Syntagma Square, Athens",
+   "Acropolis Museum, Athens"
+  ],
+  [
+   "Panathenaic Stadium, Athens",
+   "Syntagma Square, Athens"
+  ],
+  [
+   "White Tower, Thessaloniki",
+   "Aristotelous Square, Thessaloniki"
+  ]
+ ],
+ "switch": []
+}

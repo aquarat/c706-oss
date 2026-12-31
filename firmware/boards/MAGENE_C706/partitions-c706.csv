@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Vendor Magene C706 partition table, copied from c606-oss partitions_c706.csv
+# (read from a device by c606-oss). We never flash a partition table: this file
+# only makes the build check that the app fits ota_0 (0xEA6000 bytes), and
+# tools/flash.py reads the real table from the device. No vfs partition.
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x4000
+otadata,  data, ota,     0xd000,   0x2000
+phy_init, data, phy,     0xf000,   0x1000
+coredump, data, coredump,0x10000,  0x10000
+ota_0,    app,  ota_0,   0x20000,  0xEA6000
+ota_1,    app,  ota_1,   0xED0000, 0xEA6000

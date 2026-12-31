@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# MAGENE_C706_QEMU: applied after ../MAGENE_C706/sdkconfig.board.
+# Console (bootloader, IDF log, panics) on UART1 instead of USB-Serial-JTAG.
+# QEMU connects its second -serial to UART1; the pins matter only on silicon
+# (GPIO 47/48 are unused on the C706).
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=
+CONFIG_ESP_CONSOLE_UART_DEFAULT=
+CONFIG_ESP_CONSOLE_UART_CUSTOM=y
+CONFIG_ESP_CONSOLE_UART_CUSTOM_NUM_1=y
+CONFIG_ESP_CONSOLE_UART_TX_GPIO=47
+CONFIG_ESP_CONSOLE_UART_RX_GPIO=48
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y

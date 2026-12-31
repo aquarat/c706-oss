@@ -1,0 +1,55 @@
+{
+ "places": {
+  "Colosseum, Rome": [
+   41.8902,
+   12.4922
+  ],
+  "St Peter's Square, Rome": [
+   41.9022,
+   12.4568
+  ],
+  "Roma Termini": [
+   41.901,
+   12.5016
+  ],
+  "Pantheon, Rome": [
+   41.8986,
+   12.4769
+  ],
+  "Duomo, Milan": [
+   45.4642,
+   9.19
+  ],
+  "Milano Centrale": [
+   45.486,
+   9.2041
+  ],
+  "Castello Sforzesco, Milan": [
+   45.4705,
+   9.1795
+  ]
+ },
+ "views": [
+  "Roma Termini",
+  "Milano Centrale"
+ ],
+ "trips": [
+  [
+   "Roma Termini",
+   "Colosseum, Rome"
+  ],
+  [
+   "Colosseum, Rome",
+   "St Peter's Square, Rome"
+  ],
+  [
+   "Milano Centrale",
+   "Duomo, Milan"
+  ],
+  [
+   "Duomo, Milan",
+   "Castello Sforzesco, Milan"
+  ]
+ ],
+ "switch": []
+}

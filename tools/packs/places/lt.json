@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Cathedral Square, Vilnius": [
+   54.6858,
+   25.2877
+  ],
+  "Vilnius station": [
+   54.6703,
+   25.285
+  ],
+  "Vilnius TV Tower": [
+   54.687,
+   25.2148
+  ],
+  "Kaunas Castle": [
+   54.8988,
+   23.8853
+  ],
+  "Kaunas station": [
+   54.8869,
+   23.9277
+  ]
+ },
+ "views": [
+  "Vilnius station",
+  "Kaunas station"
+ ],
+ "trips": [
+  [
+   "Vilnius station",
+   "Cathedral Square, Vilnius"
+  ],
+  [
+   "Cathedral Square, Vilnius",
+   "Vilnius TV Tower"
+  ],
+  [
+   "Kaunas station",
+   "Kaunas Castle"
+  ]
+ ],
+ "switch": []
+}

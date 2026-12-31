@@ -1,0 +1,43 @@
+{
+ "places": {
+  "Stockholm Central station": [
+   59.3303,
+   18.0586
+  ],
+  "Stortorget, Gamla stan, Stockholm": [
+   59.325,
+   18.0707
+  ],
+  "Vasa Museum, Stockholm": [
+   59.328,
+   18.0914
+  ],
+  "Göteborg Central station": [
+   57.709,
+   11.9733
+  ],
+  "Götaplatsen, Gothenburg": [
+   57.6969,
+   11.9799
+  ]
+ },
+ "views": [
+  "Stockholm Central station",
+  "Göteborg Central station"
+ ],
+ "trips": [
+  [
+   "Stockholm Central station",
+   "Stortorget, Gamla stan, Stockholm"
+  ],
+  [
+   "Stortorget, Gamla stan, Stockholm",
+   "Vasa Museum, Stockholm"
+  ],
+  [
+   "Göteborg Central station",
+   "Götaplatsen, Gothenburg"
+  ]
+ ],
+ "switch": []
+}

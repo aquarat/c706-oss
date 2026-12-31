@@ -1,0 +1,4 @@
+// Copy to Local.xcconfig (untracked) on a Mac that signs builds. The signed CI
+// release workflow writes it from the TEAM_ID variable.
+// Find the team ID in Xcode > Settings > Accounts.
+DEVELOPMENT_TEAM = XXXXXXXXXX

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C706 simulator</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <section id="stage">
+    <div id="device" class="scale1">
+      <div id="body">
+        <div id="bezel"><canvas id="screen" width="320" height="480"></canvas></div>
+        <div class="usb" title="USB-C"></div>
+      </div>
+      <button class="key left" id="key0" data-k="0" title="A: lap / hold power (keys a, 1, Esc)">A</button>
+      <button class="key left" id="key4" data-k="4" title="E: previous page / up (keys e, 5, Left, Up)">E</button>
+      <button class="key left" id="key3" data-k="3" title="D: next page / down (keys d, 4, Right, Down)">D</button>
+      <button class="key bottom" id="key1" data-k="1" title="B: bell (keys b, 2)">B</button>
+      <button class="key bottom" id="key2" data-k="2" title="C: start/pause, select (keys c, 3, Space, Enter)">C</button>
+    </div>
+  </section>
+
+  <section id="panel">
+    <h1>C706 simulator</h1>
+    <div id="conn" class="muted">connecting</div>
+
+    <fieldset>
+      <legend>Ride tape</legend>
+      <div class="row">
+        <button id="play">Pause</button>
+        <label>Speed
+          <select id="speed">
+            <option>1</option><option>2</option><option>5</option><option>10</option>
+            <option>20</option><option>30</option><option>60</option>
+          </select>x
+        </label>
+        <span id="tapetime" class="mono"></span>
+      </div>
+      <input id="seek" type="range" min="0" max="100" step="1" value="0">
+      <div id="tapename" class="muted"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Sensors</legend>
+      <div class="row">
+        <label><input type="checkbox" data-drop="hr" checked> HR</label>
+        <label><input type="checkbox" data-drop="power" checked> Power</label>
+        <label><input type="checkbox" data-drop="speed" checked> Speed/cadence</label>
+        <label><input type="checkbox" data-drop="radar" checked> Radar</label>
+        <label><input type="checkbox" id="gnss" checked> GNSS signal</label>
+      </div>
+      <div class="row">
+        <label title="Sky conditions of the emulated receiver">GNSS sky
+          <select id="gnsscond">
+            <option value="clear">Clear sky</option>
+            <option value="urban">Urban canyon</option>
+            <option value="tunnel">Tunnel</option>
+          </select>
+        </label>
+        <button id="gnsscold" title="Almanac and fix lost; positions come back with the fix">Cold start</button>
+        <span id="gnsssky" class="mono"></span>
+      </div>
+      <div class="row">
+        <label>Battery <input id="battery" type="range" min="0" max="100" step="1"></label>
+        <span id="batt" class="mono"></span>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>BLE sensors</legend>
+      <div class="row" id="blesensors"><span class="muted">none in this world</span></div>
+    </fieldset>
+
+    <fieldset id="phonebox">
+      <legend>iPhone (AMS)</legend>
+      <div class="row">
+        <button data-phone="prev">Prev</button><button data-phone="toggle">Play / pause</button><button data-phone="next">Next</button>
+        <button data-phone="pair" title="Connect to pair while the C706 shows Pair phone">Pair</button>
+        <button data-phone="forget" title="Forget the C706 in the phone's settings">Forget</button>
+      </div>
+      <div class="muted">present / away: the phone checkbox under BLE sensors (--no-phone leaves it out)</div>
+    </fieldset>
+
+    <fieldset id="axsbox">
+      <legend>AXS remote</legend>
+      <div class="remote">
+        <span></span><span class="muted">single</span><span class="muted">double</span><span class="muted">long</span>
+        <span>Function 1 <kbd>[</kbd></span>
+        <button data-fs="1" data-kind="single">1</button><button data-fs="1" data-kind="double">1 x2</button><button data-fs="1" data-kind="long">1 long</button>
+        <span>Function 2 <kbd>]</kbd></span>
+        <button data-fs="2" data-kind="single">2</button><button data-fs="2" data-kind="double">2 x2</button><button data-fs="2" data-kind="long">2 long</button>
+        <span>Function 3 <kbd>\</kbd></span>
+        <button data-fs="3" data-kind="single">3</button><button data-fs="3" data-kind="double">3 x2</button><button data-fs="3" data-kind="long">3 long</button>
+      </div>
+      <div id="axsnote" class="muted"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Device</legend>
+      <div class="row">
+        <button id="shot">Screenshot</button>
+        <button id="zoom">2x</button>
+        <button id="restart" title="Restart the app (soft reset)">Restart app</button>
+        <button id="hwreset" title="As the B+C chord followed by a long A (nRF reset)">Hardware reset</button>
+        <button id="poweroff">Power off</button>
+        <button id="poweron">Power on</button>
+      </div>
+    </fieldset>
+
+    <pre id="status" class="mono"></pre>
+    <pre id="error" class="mono hidden"></pre>
+    <details open><summary>Log</summary><pre id="log" class="mono"></pre></details>
+    <p class="muted">Mouse on the screen = touch. Keys: a b c d e or 1-5; Esc = A, Space/Enter = C,
+      Right/Down = D, Left/Up = E; p = play/pause. AXS buttons: [ ] \ = Function 1 2 3 single,
+      with Shift long, with Alt double. Hold B+C about 4.5 s, then hold A (or use the button)
+      for an nRF reset.</p>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

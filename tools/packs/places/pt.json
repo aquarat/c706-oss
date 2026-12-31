@@ -1,0 +1,51 @@
+{
+ "places": {
+  "Praça do Comércio, Lisbon": [
+   38.7076,
+   -9.1365
+  ],
+  "Belém Tower, Lisbon": [
+   38.6916,
+   -9.216
+  ],
+  "Rossio, Lisbon": [
+   38.7139,
+   -9.1394
+  ],
+  "Ribeira, Porto": [
+   41.1406,
+   -8.6133
+  ],
+  "Porto São Bento": [
+   41.1456,
+   -8.6107
+  ],
+  "Casa da Música, Porto": [
+   41.1589,
+   -8.6309
+  ]
+ },
+ "views": [
+  "Rossio, Lisbon",
+  "Porto São Bento"
+ ],
+ "trips": [
+  [
+   "Rossio, Lisbon",
+   "Praça do Comércio, Lisbon"
+  ],
+  [
+   "Praça do Comércio, Lisbon",
+   "Belém Tower, Lisbon"
+  ],
+  [
+   "Porto São Bento",
+   "Ribeira, Porto"
+  ],
+  [
+   "Porto São Bento",
+   "Casa da Música, Porto"
+  ]
+ ],
+ "switch": []
+}

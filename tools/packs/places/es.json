@@ -1,0 +1,55 @@
+{
+ "places": {
+  "Puerta del Sol, Madrid": [
+   40.4169,
+   -3.7035
+  ],
+  "Prado Museum, Madrid": [
+   40.4138,
+   -3.6921
+  ],
+  "Madrid Atocha": [
+   40.4066,
+   -3.6893
+  ],
+  "Royal Palace, Madrid": [
+   40.418,
+   -3.7143
+  ],
+  "Sagrada Família, Barcelona": [
+   41.4036,
+   2.1744
+  ],
+  "Plaça de Catalunya, Barcelona": [
+   41.387,
+   2.17
+  ],
+  "Barcelona Sants": [
+   41.3793,
+   2.1404
+  ]
+ },
+ "views": [
+  "Madrid Atocha",
+  "Barcelona Sants"
+ ],
+ "trips": [
+  [
+   "Madrid Atocha",
+   "Puerta del Sol, Madrid"
+  ],
+  [
+   "Puerta del Sol, Madrid",
+   "Royal Palace, Madrid"
+  ],
+  [
+   "Barcelona Sants",
+   "Plaça de Catalunya, Barcelona"
+  ],
+  [
+   "Plaça de Catalunya, Barcelona",
+   "Sagrada Família, Barcelona"
+  ]
+ ],
+ "switch": []
+}

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     The C706 hotspot's web app (docs/design/wifi-admin.md). Served gzip from
+     c706.wifi.page, which tools/mkpage.py generates from this file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="format-detection" content="telephone=no">
+<title>C706</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#f2f2f5;--card:#fff;--fg:#111;--mut:#6b6b73;--line:#d9d9de;--acc:#0a64d6;--acc-fg:#fff;
+--ok:#1a7f37;--warn:#9a6700;--bad:#c62828;--bar:#e6e6ea;--r:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f2;--mut:#9a9aa2;
+--line:#333338;--acc:#3d8bff;--ok:#4cc26a;--warn:#e0a526;--bad:#ff6b6b;--bar:#2c2c30}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,system-ui,sans-serif;
+padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px 6px}
+header h1{font-size:28px;margin:0;letter-spacing:-.5px}
+header .ssid{color:var(--mut);font-size:14px;flex:1}
+nav{display:flex;margin:8px 16px 4px;background:var(--bar);border-radius:10px;padding:3px}
+nav button{flex:1;border:0;background:none;color:var(--fg);font:600 15px/1 -apple-system,system-ui,sans-serif;padding:9px 0;border-radius:8px}
+nav button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0003}
+main{padding:0 16px}
+section{display:none}section.on{display:block}
+h2{font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;margin:22px 4px 8px}
+.card{background:var(--card);border-radius:var(--r);padding:4px 0;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.grow{flex:1;min-width:0}
+.name{font-weight:600;overflow-wrap:anywhere}
+.sub{color:var(--mut);font-size:14px}
+.k{color:var(--mut);width:42%}
+.v{flex:1;text-align:right;overflow-wrap:anywhere}
+.v a{color:inherit}
+.btn{display:inline-block;border:0;border-radius:10px;padding:9px 13px;font:600 15px/1.1 -apple-system,system-ui,sans-serif;
+background:var(--bar);color:var(--fg);text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--acc);color:var(--acc-fg)}
+.btn.bad{color:var(--bad)}
+.btn:disabled{opacity:.45}
+.big{display:block;width:100%;text-align:center;padding:15px;font-size:17px;border-radius:var(--r)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px;background:var(--bar);color:var(--mut)}
+.tag.ok{color:var(--ok)}.tag.on{background:var(--acc);color:var(--acc-fg)}.tag.warn{color:var(--warn)}
+.prog{height:6px;background:var(--bar);border-radius:3px;overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.err{color:var(--bad)}
+.empty{color:var(--mut);padding:14px;text-align:center}
+.note{color:var(--mut);font-size:13px;margin:6px 4px}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:#111d;color:#fff;
+border-radius:12px;padding:12px 14px;display:none;font-size:15px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#msg.on{display:block}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<header><h1>C706</h1><span class="ssid" id="ssid"></span>
+<button class="btn" id="stop" type="button">Stop hotspot</button></header>
+<nav role="tablist">
+<button role="tab" data-t="routes" aria-selected="true">Routes</button>
+<button role="tab" data-t="rides" aria-selected="false">Rides</button>
+<button role="tab" data-t="device" aria-selected="false">Device</button>
+</nav>
+<main>
+<section id="routes" class="on">
+<h2>Add routes</h2>
+<label class="btn pri big" for="files">Choose GPX or FIT files</label>
+<input type="file" id="files" multiple>
+<p class="note">From Strava: open the route, Export GPX, save it to Files, then choose it here. The C706 converts each file; big routes take a few seconds.</p>
+<div class="card" id="queue" hidden></div>
+<h2>On the C706</h2>
+<div class="card" id="rlist"><div class="empty">Loading…</div></div>
+</section>
+<section id="rides">
+<div id="dtotw" hidden><h2>Totals</h2>
+<div class="card" id="dtot"></div></div>
+<h2>Recorded rides</h2>
+<div class="card" id="dlist"><div class="empty">Loading…</div></div>
+<p class="note">Download saves the FIT file to Files (Downloads), ready for Strava or other apps. Rides not yet synced to a phone or computer ask before they are deleted.</p>
+<div id="dbadw" hidden><h2>Unreadable parts</h2>
+<div class="card" id="dbad"></div>
+<p class="note">Ride files the C706 could not repair after a power cut. They are not FIT files an app will accept: keep one for a repair tool, or delete it.</p></div>
+</section>
+<section id="device">
+<h2>Device</h2>
+<div class="card" id="info"><div class="empty">Loading…</div></div>
+<h2>Logs</h2>
+<div class="card" id="logs"></div>
+</section>
+</main>
+<div id="msg" role="status"></div>
+<script>
+"use strict";
+let T=null,units="metric",poll=null,tab="routes",busy=false;
+const RT={road:"Road",gravel:"Gravel",mtb:"Mountain bike",ebike:"E-bike",emtb:"E-mountain bike",indoor:"Indoor"};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function say(t,ms){const m=$("#msg");m.textContent=t;m.classList.add("on");clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove("on"),ms||3500)}
+async function api(path,opt){
+  opt=opt||{};opt.headers=Object.assign({"X-C706-Token":T},opt.headers||{});
+  let r;
+  try{r=await fetch(path,opt)}catch(e){throw new Error("The C706 did not answer. Is the phone still on its Wi-Fi?")}
+  if(r.status==403){const j=await r.json().catch(()=>({}));
+    if(j.error=="session"){ended("This page is from an earlier hotspot session. Start the hotspot and reload.");throw new Error("session")}}
+  if(!r.ok){const j=await r.json().catch(()=>({}));const e=new Error(j.error||("Error "+r.status));e.status=r.status;throw e}
+  return r.status==204?null:r.json();
+}
+function ended(t){clearInterval(poll);document.querySelector("main").innerHTML='<div class="card"><div class="empty">'+esc(t)+'</div></div>';$("#stop").disabled=true}
+function km(m){if(m==null)return"–";return units=="imperial"?(m/1609.344).toFixed(m<16093?1:0)+" mi":(m/1000).toFixed(m<10000?1:0)+" km"}
+function alt(m){if(m==null)return"–";return units=="imperial"?Math.round(m*3.28084)+" ft":Math.round(m)+" m"}
+function dur(s){if(s==null)return"–";const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+" h "+String(m).padStart(2,"0")+" min":m+" min"}
+function size(b){return b<1048576?Math.max(1,Math.round(b/1024))+" KB":b<1073741824?(b/1048576).toFixed(1)+" MB":(b/1073741824).toFixed(1)+" GB"}
+function rideDate(id){const m=/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(id);if(!m)return id;
+  const d=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]),o={weekday:"short",day:"numeric",month:"short"};
+  if(d.getFullYear()!=new Date().getFullYear())o.year="numeric";
+  return d.toLocaleDateString(undefined,o)+", "+m[4]+":"+m[5]}
+
+// ---- routes
+async function loadRoutes(){
+  let j;try{j=await api("/api/routes")}catch(e){if(e.message!="session")$("#rlist").innerHTML='<div class="empty err">'+esc(e.message)+'</div>';return}
+  units=j.units||"metric";
+  const q=$("#queue"),items=[];
+  if(j.importing)items.push('<div class="row"><div class="grow"><div class="name">'+esc(j.importing.name)+'</div><div class="sub">Converting on the C706… '+j.importing.pct+' %</div><div class="prog"><i style="width:'+j.importing.pct+'%"></i></div></div></div>');
+  for(const n of j.queued)items.push('<div class="row"><div class="grow"><div class="name">'+esc(n)+'</div><div class="sub">Waiting to convert</div></div></div>');
+  for(const f of j.failed)items.push('<div class="row"><div class="grow"><div class="name">'+esc(f.name)+'</div><div class="sub err">Not converted: '+esc(f.error)+'</div></div></div>');
+  const up=document.querySelectorAll("#queue .up");
+  q.innerHTML="";up.forEach(e=>q.appendChild(e));q.insertAdjacentHTML("beforeend",items.join(""));q.hidden=!q.children.length;
+  const L=$("#rlist");
+  if(!j.routes.length){L.innerHTML='<div class="empty">No routes yet</div>'}
+  else L.innerHTML=j.routes.slice().reverse().map(r=>'<div class="row"><div class="grow"><div class="name">'+esc(r.name)+(r.active?' <span class="tag on">Navigating</span>':'')+'</div><div class="sub">'+km(r.distance)+(r.elevation!="none"?' · ↑ '+alt(r.ascent):'')+(r.climbs?' · '+r.climbs+' climb'+(r.climbs>1?"s":""):'')+'</div></div><div class="acts">'+
+    (r.active?'<button class="btn" data-a="unload">Stop</button>':'<button class="btn" data-a="load" data-id="'+esc(r.id)+'">Navigate</button>')+
+    '<button class="btn bad" data-a="rdel" data-id="'+esc(r.id)+'" data-n="'+esc(r.name)+'">Delete</button></div></div>').join("");
+  setPoll(j.importing||j.queued.length||busy);
+}
+function setPoll(on){if(on&&!poll)poll=setInterval(()=>{if(tab=="routes")loadRoutes()},1500);if(!on&&poll){clearInterval(poll);poll=null}}
+function upload(file,row){
+  return new Promise(res=>{
+    const x=new XMLHttpRequest(),bar=row.querySelector("i"),sub=row.querySelector(".sub");
+    x.open("PUT","/api/routes?name="+encodeURIComponent(file.name));
+    x.setRequestHeader("X-C706-Token",T);x.setRequestHeader("Content-Type","application/octet-stream");
+    x.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(e.loaded*100/e.total);bar.style.width=p+"%";sub.textContent="Sending… "+p+" %"}};
+    x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}
+      if(x.status==201){row.remove();res(true)}else{sub.textContent="Not sent: "+(j.error||("error "+x.status));sub.className="sub err";row.classList.remove("up");res(false)}};
+    x.onerror=()=>{sub.textContent="Not sent: the C706 did not answer";sub.className="sub err";row.classList.remove("up");res(false)};
+    x.send(file);
+  });
+}
+$("#files").addEventListener("change",async e=>{
+  const fs=[...e.target.files];e.target.value="";if(!fs.length)return;
+  const q=$("#queue");q.hidden=false;busy=true;setPoll(true);
+  const rows=fs.map(f=>{const d=document.createElement("div");d.className="row up";
+    d.innerHTML='<div class="grow"><div class="name">'+esc(f.name)+'</div><div class="sub">'+size(f.size)+', waiting</div><div class="prog"><i></i></div></div>';q.appendChild(d);return d});
+  let ok=0;
+  for(let i=0;i<fs.length;i++){
+    if(!/\.(gpx|fit)$/i.test(fs[i].name)){const s=rows[i].querySelector(".sub");s.textContent="Not a GPX or FIT file";s.className="sub err";rows[i].classList.remove("up");continue}
+    if(await upload(fs[i],rows[i]))ok++;
+    loadRoutes();
+  }
+  busy=false;if(ok)say(ok==1?"Sent. The C706 converts it now.":ok+" files sent. The C706 converts them now.");loadRoutes();
+});
+
+// ---- rides
+async function loadRides(){
+  let j;try{j=await api("/api/rides")}catch(e){if(e.message!="session")$("#dlist").innerHTML='<div class="empty err">'+esc(e.message)+'</div>';return}
+  const L=$("#dlist"),N={week:"This week",month:"This month",year:"This year",all:"All rides"};units=j.units||units;
+  $("#dtotw").hidden=!(j.totals&&j.rides.length);
+  if(j.totals)$("#dtot").innerHTML=j.totals.map(x=>'<div class="row"><div class="k">'+N[x.key]+'</div><div class="v">'+x.rides+' ride'+(x.rides==1?'':'s')+(x.rides?' · '+km(x.dist)+' · '+dur(x.moving)+' · ↑ '+alt(x.ascent):'')+'</div></div>').join("");
+  const B=j.bad||[];$("#dbadw").hidden=!B.length;
+  $("#dbad").innerHTML=B.map(x=>'<div class="row"><div class="grow"><div class="name">'+esc(x.name)+'</div><div class="sub">'+size(x.size)+'</div></div><div class="acts">'+
+    '<a class="btn" href="/api/rides/'+encodeURIComponent(x.name)+'?t='+T+'" download="'+esc(x.name)+'">Download</a>'+
+    '<button class="btn bad" data-a="bdel" data-id="'+esc(x.name)+'">Delete</button></div></div>').join("");
+  if(!j.rides.length){L.innerHTML='<div class="empty">No finished rides</div>';return}
+  L.innerHTML=j.rides.slice().reverse().map(r=>'<div class="row"><div class="grow"><div class="name">'+esc(rideDate(r.id))+(RT[r.type]?' <span class="tag">'+RT[r.type]+'</span>':'')+'</div><div class="sub">'+km(r.dist)+' · '+dur(r.moving!=null?r.moving:r.dur)+(r.ascent!=null?' · ↑ '+alt(r.ascent):'')+(r.power_avg!=null?' · '+r.power_avg+' W':r.hr_avg!=null?' · '+r.hr_avg+' bpm':'')+' · '+size(r.size)+(r.synced?' <span class="tag ok">Synced</span>':'')+'</div>'+(r.route?'<div class="sub">'+esc(r.route)+'</div>':'')+'</div><div class="acts">'+
+    '<a class="btn pri" href="/api/rides/'+encodeURIComponent(r.id)+'.fit?t='+T+'" download="'+esc(r.id)+'.fit">Download</a>'+
+    '<button class="btn bad" data-a="ddel" data-id="'+esc(r.id)+'" data-s="'+(r.synced?1:0)+'">Delete</button></div></div>').join("")+
+    (j.rec!="stopped"?'<div class="row"><div class="sub">A ride is being recorded; it shows here once it ends.</div></div>':'');
+}
+
+// ---- device
+async function loadInfo(){
+  let j;try{j=await api("/api/info")}catch(e){if(e.message!="session")$("#info").innerHTML='<div class="empty err">'+esc(e.message)+'</div>';return}
+  const rec={stopped:"No ride",running:"Recording",paused:"Paused",autopaused:"Auto-paused"}[j.rec]||j.rec;
+  const packs=a=>a.length?a.map(p=>esc(p.title||p.name)+" ("+size(p.kb*1024)+")").join("<br>"):"None";
+  const note=a=>(a||[]).map(n=>esc(n.text)+(n.licence?", "+esc(n.licence):"")+(/^https?:\/\//.test(n.url||"")?'<br><a href="'+esc(n.url)+'" target="_blank" rel="noopener">'+esc(n.url.replace(/^https?:\/\/(www\.)?/,""))+'</a>':"")).join("<br>");
+  const notes=note(j.map_data);
+  let epo="No file";
+  if(j.epo.file){epo="File "+size(j.epo.kb*1024);
+    if(j.epo.expires){const left=j.epo.expires-(j.time||Date.now()/1000);epo+=left>0?", valid for "+dur(left):", expired"}
+    else if(j.epo.state)epo+=", "+esc(j.epo.state)}
+  const rows=[["Firmware",esc(j.fw)+" ("+esc(j.board)+")"],["Battery",j.bat==null?"–":j.bat+" %"],
+    ["Storage free",j.free_kb==null?(j.storage?"–":"No storage"):size(j.free_kb*1024)],["Ride",rec],
+    ["Time",j.time?new Date(j.time*1000).toLocaleString():"Not set yet"],["Map packs",packs(j.maps)],["Map data",notes||"–"],["Elevation packs",packs(j.dem)],
+    ...(j.dem_data?[["Elevation data",esc(j.dem_data)]]:[]),...(j.postcode_data?[["Postcode data",note(j.postcode_data)]]:[]),["A-GNSS (EPO)",epo],["Phones joined",String(j.hotspot.clients)],
+    ["Hotspot stops",j.hotspot.idle_left_s==null?"–":"after "+Math.ceil(j.hotspot.idle_left_s/60)+" min idle"]];
+  $("#info").innerHTML=rows.map(r=>'<div class="row"><div class="k">'+r[0]+'</div><div class="v">'+r[1]+'</div></div>').join("");
+  const lg=j.log||{};
+  $("#logs").innerHTML='<div class="row"><div class="grow"><div class="name">Crash and fault log</div><div class="sub">'+(lg.records==null?"No log":lg.records+" records, "+lg.boots+" starts"+(lg.cause?", last start: "+esc(lg.cause):""))+'</div></div><a class="btn" href="/api/logs/crash.txt?t='+T+'" download>Download</a></div>'+
+    '<div class="row"><div class="grow"><div class="name">Power log</div><div class="sub">'+(j.power_log?size(j.power_log):"Empty")+'</div></div>'+(j.power_log?'<a class="btn" href="/api/logs/power.csv?t='+T+'" download>Download</a>':'')+'</div>'+
+    evrow("Event log","events.log",(j.events_log||[0,0])[0])+((j.events_log||[0,0])[1]?evrow("Event log, previous file","events.1.log",j.events_log[1]):"")+
+    (j.sensor_log||[]).map((n,i)=>n?evrow("Sensor debug log"+(i?", file "+(i+1):""),"sensors"+(i?"."+i:"")+".slg",n):"").join("");
+}
+function evrow(name,file,n){
+  return '<div class="row"><div class="grow"><div class="name">'+name+'</div><div class="sub">'+(n?size(n):"Empty")+'</div></div>'+(n?'<a class="btn" href="/api/logs/'+file+'?t='+T+'" download>Download</a>':'')+'</div>';
+}
+
+// ---- actions
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.t){tab=b.dataset.t;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x==b));
+    document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==tab));
+    ({routes:loadRoutes,rides:loadRides,device:loadInfo})[tab]();return}
+  const a=b.dataset.a,id=b.dataset.id;if(!a)return;
+  try{
+    if(a=="load"){await api("/api/routes/"+encodeURIComponent(id)+"/load",{method:"POST"});say("Navigating this route on the C706");loadRoutes()}
+    else if(a=="unload"){await api("/api/routes/unload",{method:"POST"});loadRoutes()}
+    else if(a=="rdel"){if(!confirm("Delete the route “"+b.dataset.n+"” from the C706?"))return;
+      await api("/api/routes/"+encodeURIComponent(id),{method:"DELETE"});loadRoutes()}
+    else if(a=="ddel"){const s=b.dataset.s=="1";
+      if(!confirm(s?"Delete this ride from the C706?":"This ride has not been synced to a phone or computer. Download it first unless you have a copy. Delete it from the C706?"))return;
+      await api("/api/rides/"+encodeURIComponent(id)+(s?"":"?force=1"),{method:"DELETE"});say("Ride deleted");loadRides()}
+    else if(a=="bdel"){if(!confirm("Delete "+id+" from the C706? It cannot be read as a ride."))return;
+      await api("/api/rides/"+encodeURIComponent(id),{method:"DELETE"});say("File deleted");loadRides()}
+  }catch(err){if(err.message!="session")say(err.message,5000)}
+});
+$("#stop").addEventListener("click",async()=>{if(!confirm("Stop the hotspot? The phone leaves the C706's Wi-Fi."))return;
+  try{await api("/api/stop",{method:"POST"})}catch(e){}ended("Hotspot stopped. Start it again from the C706's menu (Phone > Wi-Fi hotspot).")});
+
+(async()=>{
+  try{const r=await fetch("/api/session");const j=await r.json();T=j.token;$("#ssid").textContent=j.ssid?"on "+j.ssid:"";
+    loadRoutes()}catch(e){ended("The C706 did not answer. Join its Wi-Fi and reload this page.")}
+})();
+</script>
+</body>
+</html>

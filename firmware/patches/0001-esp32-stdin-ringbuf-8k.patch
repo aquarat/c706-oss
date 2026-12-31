@@ -1,0 +1,20 @@
+esp32: enlarge the stdin ring buffer from 260 bytes to 8 KiB.
+
+SPDX-License-Identifier: GPL-3.0-or-later
+Carried from rowing-computer (software/firmware Makefile, docs/11 gotcha 7):
+data streamed over the USB-Serial-JTAG console overflowed the 260-byte buffer
+whenever the reader was scheduled out behind a render, and streaming into a
+busy device could wedge USB RX until a reset. Still 260 bytes in v1.29.0
+(checked 2026-12-27), so still needed. Applied by `make -C firmware patch`.
+
+--- a/ports/esp32/mphalport.c
++++ b/ports/esp32/mphalport.c
+@@ -54,7 +54,7 @@
+
+ TaskHandle_t mp_main_task_handle;
+
+-static uint8_t stdin_ringbuf_array[260];
++static uint8_t stdin_ringbuf_array[8192];
+ ringbuf_t stdin_ringbuf = {stdin_ringbuf_array, sizeof(stdin_ringbuf_array), 0, 0};
+
+ portMUX_TYPE mp_atomic_mux = portMUX_INITIALIZER_UNLOCKED;

@@ -1,0 +1,63 @@
+{
+ "places": {
+  "Brandenburg Gate, Berlin": [
+   52.5163,
+   13.3777
+  ],
+  "Alexanderplatz, Berlin": [
+   52.5219,
+   13.4132
+  ],
+  "Berlin Hauptbahnhof": [
+   52.5251,
+   13.3694
+  ],
+  "Marienplatz, Munich": [
+   48.1374,
+   11.5755
+  ],
+  "München Hauptbahnhof": [
+   48.1402,
+   11.56
+  ],
+  "Chinese Tower, Englischer Garten, Munich": [
+   48.1529,
+   11.592
+  ],
+  "Kehl station": [
+   48.5726,
+   7.815
+  ],
+  "Strasbourg Cathedral (France)": [
+   48.5818,
+   7.7509
+  ]
+ },
+ "views": [
+  "Berlin Hauptbahnhof",
+  "München Hauptbahnhof"
+ ],
+ "trips": [
+  [
+   "Berlin Hauptbahnhof",
+   "Brandenburg Gate, Berlin"
+  ],
+  [
+   "Brandenburg Gate, Berlin",
+   "Alexanderplatz, Berlin"
+  ],
+  [
+   "München Hauptbahnhof",
+   "Marienplatz, Munich"
+  ],
+  [
+   "Marienplatz, Munich",
+   "Chinese Tower, Englischer Garten, Munich"
+  ],
+  [
+   "Kehl station",
+   "Strasbourg Cathedral (France)"
+  ]
+ ],
+ "switch": []
+}

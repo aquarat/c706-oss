@@ -1,0 +1,184 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# XcodeGen project for the C706 companion app. Generate with
+#   cd ios && xcodegen generate
+# (ios/scripts/ci.sh does this in CI). The .xcodeproj is not committed.
+# Layout and build notes: docs/design/ios-app.md.
+name: C706
+
+options:
+  bundleIdPrefix: uk.co.aquarat
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+
+packages:
+  C706Protocol:
+    path: Packages/C706Protocol
+  C706Transport:
+    path: Packages/C706Transport
+  Integrations:
+    path: Packages/Integrations
+  C706Sync:
+    path: Packages/C706Sync
+  C706Rides:
+    path: Packages/C706Rides
+
+targets:
+  C706:
+    type: application
+    platform: iOS
+    sources:
+      - path: C706App
+      - path: Shared
+    dependencies:
+      - target: C706Share
+      - package: C706Protocol
+      - package: C706Transport
+      - package: Integrations
+        product: Strava
+      - package: Integrations
+        product: StravaWebAuth
+      - package: C706Sync
+      - package: C706Rides
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.aquarat.mp-oss-cycling-computer
+        PRODUCT_NAME: C706
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        PROVISIONING_PROFILE_SPECIFIER: $(C706_PROFILE_APP)
+    # App Group shared with the share extension (decision 261229-082555-53):
+    # create the group in the developer portal and assign it to both App IDs.
+    entitlements:
+      path: C706App/C706.entitlements
+      properties:
+        com.apple.security.application-groups: [group.uk.co.aquarat.mp-oss-cycling-computer]
+    info:
+      path: C706App/Info.plist
+      properties:
+        CFBundleDisplayName: C706
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSBluetoothAlwaysUsageDescription: >-
+          C706 connects to your C706 bike computer over Bluetooth to download rides and set its clock.
+        NSLocalNetworkUsageDescription: >-
+          C706 connects to the C706 simulator on your network during development.
+        UIBackgroundModes: [bluetooth-central, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [uk.co.aquarat.mp-oss-cycling-computer.upload]
+        CFBundleURLTypes:
+          - CFBundleURLName: uk.co.aquarat.mp-oss-cycling-computer.strava
+            CFBundleURLSchemes: [c706]
+        # Strava API application, from Config/Secrets.xcconfig (not committed)
+        # or the CI secrets; empty means uploads are off in this build.
+        C706StravaClientID: $(STRAVA_CLIENT_ID)
+        C706StravaClientSecret: $(STRAVA_CLIENT_SECRET)
+        C706StravaRedirectURI: $(STRAVA_REDIRECT_URI)
+        # Ride files in the Files app (On My iPhone > C706 > Rides, the
+        # app's Documents folder; decision 261229-175639-90): Files shows an
+        # app's Documents only with both keys set. Route files from "Open in"
+        # / share to C706 still work: from Files (and iCloud Drive) iOS hands
+        # over the original, security-scoped, and the app reads it with file
+        # coordination; from other apps' sandboxes it still copies into
+        # Documents/Inbox, which the app deletes after the import
+        # (AppModel.open / readCoordinated).
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: GPX route
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.topografix.gpx]
+          - CFBundleTypeName: FIT course
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.garmin.fit]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.topografix.gpx
+            UTTypeDescription: GPS Exchange Format (GPX)
+            UTTypeConformsTo: [public.xml, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [gpx]
+              public.mime-type: [application/gpx+xml]
+          - UTTypeIdentifier: com.garmin.fit
+            UTTypeDescription: Garmin FIT file
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [fit]
+              public.mime-type: [application/vnd.ant.fit]
+
+  # Share extension: "C706" in other apps' share sheets; takes GPX and FIT
+  # files and links (into the App Group's RouteInbox) and places from maps
+  # apps: a map link with text, a vCard, a map item, plain text (into the
+  # App Group's DestinationStore; decision 261230-160000-150). Signing it
+  # needs its own App ID and profile (docs/design/ios-app.md, "Owner steps").
+  C706Share:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShareExtension
+      - path: Shared
+    dependencies:
+      - package: C706Protocol
+      - package: C706Sync
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.aquarat.mp-oss-cycling-computer.share
+        PRODUCT_NAME: C706Share
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        PROVISIONING_PROFILE_SPECIFIER: $(C706_PROFILE_SHARE)
+        APPLICATION_EXTENSION_API_ONLY: YES
+    entitlements:
+      path: ShareExtension/C706Share.entitlements
+      properties:
+        com.apple.security.application-groups: [group.uk.co.aquarat.mp-oss-cycling-computer]
+    info:
+      path: ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: C706
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule: >-
+              SUBQUERY (extensionItems, $extensionItem, SUBQUERY ($extensionItem.attachments, $attachment,
+              ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "com.topografix.gpx"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "com.garmin.fit"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.vcard"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "com.apple.mapkit.map-item"
+              ).@count >= 1).@count >= 1
+
+schemes:
+  C706:
+    build:
+      targets:
+        C706: all
+        C706Share: all
+    run:
+      config: Debug
+    archive:
+      config: Release

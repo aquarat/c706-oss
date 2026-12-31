@@ -1,0 +1,119 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# ESP-IDF settings for the Magene C706, applied after MicroPython's
+# sdkconfig.base / .ble / .240mhz / .spiram_quad / .spiram_oct.
+# Sources: c606-oss sdkconfig.defaults(.c706) (an IDF 5.4.2 app with these flash
+# settings boots under the vendor bootloader on a C706), rowing-computer's
+# LILYGO_T5S3_PRO sdkconfig.board.
+#
+# NOTE: IDF applies these defaults only when the build has no sdkconfig yet.
+# firmware/Makefile deletes the generated sdkconfig whenever a board file is
+# newer than it.
+
+# Flash: must match the vendor image header (byte 3 = 0x5f): DIO, 80 MHz, 32 MB.
+# Never ship QIO. ota_0 lies below 16 MB; ota_1 (0xED0000) does not: an image
+# there over ~1.1 MB runs partly above 16 MB, which depends on the vendor
+# bootloader mapping 4-byte addresses (it sets the cache up; the app has no
+# say in IDF 5.4.2). Unverified on the owner's unit: decision 261228-181031-05,
+# review 261228-first-flash-review-2 F3.
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=
+CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+
+# PSRAM: 8 MB octal at 80 MHz (spiram_quad + spiram_oct already set mode and
+# speed; repeated here so this file states the whole board).
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+
+# Vendor partition table, used only to size-check the app against ota_0
+# (IDF fails the build if the app is larger than the smallest app partition).
+# firmware/Makefile copies the CSV into ports/esp32/, because this path is
+# resolved relative to the project directory.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions-c706.csv"
+
+# Console (boot log, panics) on USB-Serial-JTAG only, nothing on UART0.
+CONFIG_ESP_CONSOLE_UART_DEFAULT=
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# 64-byte data cache lines (needs a 64 KB data cache). With 32-byte lines an
+# LCD-peripheral DMA from PSRAM ran at a quarter of its pixel clock on the
+# rowing computer; the C706 flushes its PSRAM framebuffer over the i80 bus.
+CONFIG_ESP32S3_DATA_CACHE_64KB=y
+CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
+
+# App rollback off (sdkconfig.base turns it on). We boot through the vendor's
+# bootloader with otadata erased, there is no OTA path yet, and the setting only
+# changes what the app writes into otadata on esp_ota_set_boot_partition.
+# Revisit with a decision record when OTA lands.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=n
+
+# BLE GAP name (centrals cache it; MicroPython's default is "MPY ESP32").
+CONFIG_BT_NIMBLE_SVC_GAP_DEVICE_NAME="C706"
+
+# BLE connection budget (docs/design/ble.md, decision 261228-002415-17).
+# 8 links: heart rate, power, speed/cadence, AXS rear derailleur, AXS
+# controller / blips, a second power meter or radar, the phone (AMS/ANCS),
+# one spare. NimBLE allows 1..9 on the ESP32-S3. MicroPython 1.29 uses the
+# IDF's NimBLE (bindings only), whose esp_nimble_cfg.h reads
+# CONFIG_NIMBLE_MAX_CONNECTIONS, an alias of this option in sdkconfig.h.
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=8
+# The S3 controller needs one "activity" per connection plus one for scanning
+# and one for advertising (828 bytes of internal RAM each; default 6, max 10).
+CONFIG_BT_CTRL_BLE_MAX_ACT=10
+# Concurrent GATT client procedures over all links (default 4): one per link
+# while several sensors are being set up after a reconnect.
+CONFIG_BT_NIMBLE_GATT_MAX_PROCS=8
+# mbufs for received notifications and for the phone link's notify bursts
+# (12 ran dry in 390 ms on the rowing computer; 24 is the IDF default on chips
+# with the newer controller).
+CONFIG_BT_NIMBLE_MSYS_1_BLOCK_COUNT=24
+
+# FAT long file names in UTF-8 for an IDF FATFS mount of the eMMC (vendor tree
+# uses long names); fast seek for random reads in large map files. Only used if
+# the device layer mounts the eMMC through IDF's FATFS (c606-oss sdcard.c).
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_MAX_LFN=255
+CONFIG_FATFS_API_ENCODING_UTF_8=y
+CONFIG_FATFS_USE_FASTSEEK=y
+CONFIG_FATFS_FAST_SEEK_BUFFER_SIZE=512
+
+# Wi-Fi for the hotspot and its web app (docs/design/wifi-admin.md, decision
+# 261229-083225-47). MicroPython's esp32 port already builds network.WLAN and
+# the IDF Wi-Fi driver; these settings state what the hotspot relies on.
+# Software Wi-Fi/Bluetooth coexistence: BLE (phone, sensors) and the access
+# point share the one 2.4 GHz radio by time slicing. On by default with both
+# enabled; repeated so this file states it.
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y
+# Wi-Fi and lwIP buffers in PSRAM where the driver allows it: internal RAM is
+# what BLE, the LCD bounce buffers and the SD staging buffer need, and the
+# driver's allocations stay after the AP stops (MicroPython never calls
+# esp_wifi_deinit()).
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+# Sockets: the web server's listener, the DNS responder and up to 6 browser
+# connections (Safari opens several) with room to spare (default 10).
+CONFIG_LWIP_MAX_SOCKETS=16
+
+# Download speed over a joined network (docs/design/map-install.md, "Speed on
+# a real network"; decision 261230-204800-168). The IDF's defaults give a TCP
+# connection a 5,760-byte receive window (four segments): a download then
+# moves one window per round trip, 240 KB/s at best on the owner's network.
+# 32 segments, a receive mailbox that holds them (a full mailbox makes lwIP
+# drop segments), and as many Wi-Fi receive buffers as the window has
+# segments, with room for other frames. The receive buffers and lwIP's memory
+# are PSRAM first (CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP above); the static
+# receive buffers (10, internal RAM) stay as they are.
+CONFIG_LWIP_TCP_WND_DEFAULT=46080
+CONFIG_LWIP_TCP_RECVMBOX_SIZE=64
+CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=64
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=64
+CONFIG_ESP_WIFI_RX_BA_WIN=10
+# A lost segment in a window of 32: keep the segments that arrive after it
+# (the default keeps four and drops the rest) and tell the sender which ones
+# are here (SACK), so it sends the missing one again instead of waiting out
+# a timeout and sending the window again.
+CONFIG_LWIP_TCP_OOSEQ_MAX_PBUFS=0
+CONFIG_LWIP_TCP_SACK_OUT=y

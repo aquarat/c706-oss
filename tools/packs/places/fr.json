@@ -1,0 +1,55 @@
+{
+ "places": {
+  "Notre-Dame, Paris": [
+   48.853,
+   2.3499
+  ],
+  "Eiffel Tower, Paris": [
+   48.8584,
+   2.2945
+  ],
+  "Gare du Nord, Paris": [
+   48.8809,
+   2.3553
+  ],
+  "Place Bellecour, Lyon": [
+   45.7578,
+   4.832
+  ],
+  "Lyon Part-Dieu station": [
+   45.7606,
+   4.8596
+  ],
+  "Strasbourg Cathedral": [
+   48.5818,
+   7.7509
+  ],
+  "Kehl station (Germany)": [
+   48.5726,
+   7.815
+  ]
+ },
+ "views": [
+  "Notre-Dame, Paris",
+  "Lyon Part-Dieu station"
+ ],
+ "trips": [
+  [
+   "Notre-Dame, Paris",
+   "Eiffel Tower, Paris"
+  ],
+  [
+   "Gare du Nord, Paris",
+   "Notre-Dame, Paris"
+  ],
+  [
+   "Lyon Part-Dieu station",
+   "Place Bellecour, Lyon"
+  ],
+  [
+   "Strasbourg Cathedral",
+   "Kehl station (Germany)"
+  ]
+ ],
+ "switch": []
+}

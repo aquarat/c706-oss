@@ -1,0 +1,29 @@
+esp32: a second board hook in the soft reset, once the Python threads are deleted.
+
+SPDX-License-Identifier: GPL-3.0-or-later
+MICROPY_BOARD_SOFT_RESET_THREADS_ENDED() runs after mp_thread_deinit() and
+before gc_sweep_all(). The hook of patch 0003 runs first of all, but
+mp_bluetooth_deinit() after it releases the GIL: a Python thread that drives
+a route search gets it and can post another slice to the c7map worker, and
+mp_thread_deinit() then deletes that thread while it waits. The C706 board
+uses this hook to let that slice end and to free the worker before the
+Router's finaliser gives the search block back (independent review 261230,
+finding c-1). Applied by `make -C firmware patch`, after 0003.
+
+diff --git a/ports/esp32/main.c b/ports/esp32/main.c
+--- a/ports/esp32/main.c
++++ b/ports/esp32/main.c
+@@ -215,6 +215,13 @@
+     mp_thread_deinit();
+     #endif
+ 
++    #ifdef MICROPY_BOARD_SOFT_RESET_THREADS_ENDED
++    // every other Python thread is deleted: native work one of them started
++    // and waited for is ended before the heap is swept (c706: a route search
++    // slice on the c7map worker)
++    MICROPY_BOARD_SOFT_RESET_THREADS_ENDED();
++    #endif
++
+     #if MICROPY_HW_ENABLE_USBDEV
+     mp_usbd_deinit();
+     #endif
