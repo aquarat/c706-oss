@@ -403,7 +403,7 @@ def dev_part(root, utc, seconds):
         body.extend(mesg.pack(values))
         body.extend(tail)
 
-    put(0, recorder.FILE_ID, (4, 255, 706, None, fit.ts(utc), "c706-oss"))
+    put(0, recorder.FILE_ID, (4, 255, 706, None, fit.ts(utc), "C706 MP OSS"))
     put(1, Mesg(207, ((3, 1, UINT8), (2, 2, UINT16))), (0, 255))
     put(2, Mesg(206, ((0, 1, UINT8), (1, 1, UINT8), (2, 1, UINT8), (3, 16, STRING),
                       (8, 8, STRING))), (0, 0, 0x84, "sweets", "n"))

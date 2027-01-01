@@ -87,9 +87,14 @@ POS_SLACK_E7 = 2000         # 1e-7 degrees (22 m) between `position` and the lat
 CHARGE_SYNC_S = 2           # the same while the unit runs from a charger start (nRF state 3),
                             # where pulling the cable may cut power at once (App.charge_started)
 
+# the recording device (file_id and the creator's device_info): manufacturer
+# 255 (development), not Magene's 107, because this is not Magene's firmware;
+# the product name says it is the MP OSS firmware on a C706 (decision
+# 270101-120500-204). Strava names devices from its own table of registered
+# manufacturer / product ids, so it shows none for these files.
 MANUFACTURER = 255          # development
 PRODUCT = 706
-PRODUCT_NAME = "c706-oss"
+PRODUCT_NAME = "C706 MP OSS"
 HW_VERSION = 1
 
 # profile enums

@@ -215,7 +215,8 @@ record.
 ## Recording
 
 `Recorder` writes the FIT activity as the ride goes (decision record 261227-231739-13):
-file_id (activity, manufacturer 255 development, product 706, "c706-oss"), file_creator,
+file_id (activity, manufacturer 255 development, product 706, product name "C706 MP OSS",
+decision 270101-120500-204), file_creator,
 device_info (creator), zones_target (max HR, LTHR, FTP, calc types), sport (cycling), timer
 events, one record per running second (timestamp, lat, lon, distance, altitude, speed, HR,
 cadence, power, temperature, grade, left/right balance), lap per lap (times, distance,

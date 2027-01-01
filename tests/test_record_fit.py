@@ -70,6 +70,12 @@ def test_messages_present(two_hours):
     assert fid["type"] == "activity"
     assert fid["manufacturer"] == "development"
     assert fid["serial_number"] == 1234
+    # the MP OSS firmware on a C706 (decision 270101-120500-204)
+    assert fid["product"] == 706 and fid["product_name"] == "C706 MP OSS"
+    me = [d for d in msgs["device_info"] if d.get("device_index") == "creator" or
+          d.get("device_index") == 0]
+    assert me and me[0]["manufacturer"] == "development"
+    assert me[0]["product_name"] == "C706 MP OSS"
 
 
 def test_records(two_hours):

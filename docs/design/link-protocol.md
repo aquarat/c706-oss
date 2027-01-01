@@ -895,3 +895,6 @@ conversion time on the ESP32-S3); the Wi-Fi TCP path (no Wi-Fi in the firmware y
   session carries both files (`files`: `before` and `after`, hex, size, CRC-32, type).
   Session 9 ("ble: profile.get on a device without it"): `info` with the same `feat`, then
   `unknown op`.
+- 2027-01-01: no protocol change. The sample rides in the vectors name the device "C706 MP
+  OSS" in file_id and device_info (was "c706-oss"): the same sizes (a 16-byte field), other
+  bytes and CRC-32s; vectors regenerated (decision 270101-120500-204).
