@@ -13,7 +13,7 @@ from c706.ui.popups import Confirm
 
 STYLE_LABELS = {"plain": "Plain", "graph": "Graph", "solid": "Zone colour"}
 WINDOW_LABELS = ((30, "30 s"), (60, "1 min"), (120, "2 min"), (300, "5 min"), (600, "10 min"))
-TYPE_LABELS = {"data": "Data", "map": "Map", "music": "Music"}
+TYPE_LABELS = {"data": "Data", "map": "Map", "music": "Music", "gnss": "GNSS"}
 
 
 def _thumb(rows):
@@ -103,6 +103,7 @@ def add_page_menu(app):
         Item("Data page", ACTION, action=add("data")),
         Item("Map page", ACTION, action=add("map")),
         Item("Music page", ACTION, action=add("music")),
+        Item("GNSS page", ACTION, action=add("gnss")),
     ])
 
 
@@ -131,6 +132,10 @@ def page_menu(app, i):
                             options=[("heading", "Heading up"), ("north", "North up")]))
             out.append(Item("Labels", CHOICE, get=lambda: p.get("labels", "on"),
                             put=lambda v: _set_labels(app, i, v), options=LABEL_OPTIONS))
+        if t == "gnss":
+            out.append(Item("Sky plot", CHOICE, get=lambda: p.get("orient", "north"),
+                            put=lambda v: _set_gnss_orient(app, i, v),
+                            options=[("north", "North up"), ("heading", "Heading up")]))
         fields = p.get("fields", [])
         for j in range(len(fields)):
             out.append(Item("%d  %s" % (j + 1, field_desc(app, fields[j])), SUB,
@@ -161,6 +166,16 @@ def _set_labels(app, i, v):
         p.pop("labels", None)
     else:
         p["labels"] = v
+    app.pages_changed()
+
+
+def _set_gnss_orient(app, i, v):
+    """GNSS page sky plot: "heading" is stored, north up is no key."""
+    p = app.pages_doc["pages"][i]
+    if v == "heading":
+        p["orient"] = "heading"
+    else:
+        p.pop("orient", None)
     app.pages_changed()
 
 

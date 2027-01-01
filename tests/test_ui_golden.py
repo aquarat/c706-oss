@@ -163,6 +163,54 @@ def test_music(tmp_path):
     app.media = m
     app.status.invalidate()
     shot(app, "music_playing")
+    # a long title wraps onto up to four lines; the album line gives way
+    # (decision 270101-105700-203)
+    m.state.title = ("Symphony No. 9 in D Minor, Op. 125 'Choral': IV. Presto - "
+                     "Allegro assai - Recitative: O Freunde, nicht diese Tone!")
+    m.state.version += 1
+    shot(app, "music_long_title")
+
+
+def test_music_title_lines(tmp_path):
+    from c706.phone.media import FakeMedia
+    from c706.ui.pages import music as M
+    pages = {"version": 1, "pages": [{"type": "music"}]}
+    app = H.make_app(tmp_path / "a", pages=pages)
+    app.media = FakeMedia("x", "Queen", "Jazz", duration_s=181)
+    p = app.page
+    song = [f.height for f in app.fonts.ladders["song"]]
+
+    def lay(t, artist=True, album=True):
+        y, f, lines, keep = p.title_layout(t, artist, album)
+        return f.height, len(lines), keep, lines
+
+    assert lay("Bicycle Race")[:3] == (song[0], 1, True)
+    assert lay("Don't Stop Me Now - Remastered 2011")[:3] == (song[2], 2, True)
+    assert lay("The Ballad of the Long Road Home Through the Valley of Rain")[:3] == (song[3], 3, True)
+    long = ("Symphony No. 9 in D Minor, Op. 125 'Choral': IV. Presto - Allegro assai - "
+            "Recitative: O Freunde, nicht diese Tone!")
+    h, n, keep, lines = lay(long)
+    assert (h, n, keep) == (song[4], 4, False)
+    assert " ".join(lines) == long                   # all of it, in 21 px
+    # without an album there is nothing to give way; the same four lines
+    assert lay(long, album=False)[:3] == (song[4], 4, False)
+    # past four lines of 21 px: shortened
+    h, n, keep, lines = lay(long + " " + long)
+    assert (h, n) == (song[4], 4) and lines[-1].endswith(M.TX.ELLIPSIS)
+    # the last line ends above the strip draw_progress clears every second
+    y, f, lines, keep = p.title_layout(long, True, True)
+    end = y + len(lines) * f.height + 8 + app.fonts.body.height + 4
+    assert end <= p.prog_y - 4
+    y, f, lines, keep = p.title_layout("The Ballad of the Long Road Home Through the Valley of Rain",
+                                       True, True)
+    assert y + len(lines) * f.height + 8 + app.fonts.body.height + 4 + app.fonts.small.height \
+        <= p.prog_y - 4
+    # with the HR and power bars: three lines of 21 px instead of one
+    app = H.make_app(tmp_path / "b", pages=pages, settings={"hr_bar": True, "power_bar": True})
+    app.media = FakeMedia("x", "Queen", "Jazz", duration_s=181)
+    y, f, lines, keep = app.page.title_layout(long, True, True)
+    assert len(lines) == 3 and f.height == song[4] and not keep
+    assert y + 3 * f.height + 8 + app.fonts.body.height + 4 <= app.page.prog_y - 4
 
 
 def test_summary(riding):

@@ -38,10 +38,31 @@ window's start: almanac and fix lost, TTFF = fix_delay_s).
 Input: `$PAIRnnn,...*CS` commands get `$PAIR001,nnn,0*CS` acks (bad checksums
 are ignored). Handled: 002/003 engine on/off, 004/005/006/007 hot/warm/cold/
 full-cold restart, 021 version, 050 fix interval, 062 per-sentence output
-rate (0 GGA, 2 GSA, 3 GSV, 4 RMC, 8 GST), 066 constellation selection (GPS,
-GLONASS, Galileo, BeiDou, QZSS), 650 low-power (parked) mode, 864 baud rate.
-Others are acked and logged (EPO/AGNSS ones included; their binary payloads
-are skipped).
+rate (0 GGA, 1 GLL, 2 GSA, 3 GSV, 4 RMC, 5 VTG, 6 ZDA, 8 GST; types 7, 9
+and 10 are kept but print nothing; -1 resets every type to its default;
+another type or a rate over 20 gets result 4) and 063 its query (-1: every
+type), 066 constellation
+selection (GPS, GLONASS, Galileo, BeiDou, QZSS, reserved) and 067 its query,
+650 low-power (parked) mode, 864 baud rate. Others are acked and logged
+(EPO/AGNSS ones included; their binary payloads are skipped).
+
+$PAIR066 as the C706's receiver answered it (verified on hardware 2026-12-31,
+docs/design/gnss-page.md): six fields, a set in `search_sets` (default
+SEARCH_SETS) is acked with result 1 then 0 and restarts the receiver (no fix
+for `search_restart_s`, then a hot start); any other set, or a missing or
+non-zero reserved field, gets result 4 and changes nothing. The emulated sky
+then lists only the systems searched. `power(2)` (the nRF hard reset) brings
+back the default set and output rates, as on the C706.
+
+Also per epoch, as the C706's receiver prints them (verified on hardware
+2026-12-31): $GNGLL, $GNVTG, $GNZDA at their rates and one $GARLM (Galileo
+return link message; no $PAIR062 type turns it off) while Galileo is
+searched. A restart prints the $PAIR021 version line (after $PAIR066, the
+hard reset and `reboot()`). `reboot()` is a receiver restart of its own (a
+brown-out, a firmware fault): output rates and constellations back to the
+defaults, no output for `search_restart_s`. `ignore_rates=True` makes it
+acknowledge $PAIR062 and change nothing (a receiver that ignores the
+command).
 """
 
 import asyncio
@@ -55,10 +76,14 @@ KNOTS = 1.943844
 
 # NMEA type numbers of $PAIR062
 NMEA_GGA = 0
+NMEA_GLL = 1
 NMEA_GSA = 2
 NMEA_GSV = 3
 NMEA_RMC = 4
-NMEA_GST = 8          # assumed numbering (Airoha PAIR062), see docs/design/gnss-view.md
+NMEA_VTG = 5
+NMEA_ZDA = 6
+NMEA_GST = 8
+NMEA_TYPES = 11       # 0..10 answer $PAIR063 on the C706's receiver
 
 MU = 3.986004418e14
 R_EARTH = 6371000.0
@@ -78,6 +103,13 @@ TALKERS = {
     "GQ": (5, 1, 8, 0),
 }
 TALKER_ORDER = ("GP", "GL", "GA", "GB", "GQ")
+
+# $PAIR066 sets the emulated receiver accepts (GPS, GLONASS, Galileo, BeiDou,
+# QZSS as 0/1); see the module doc
+SEARCH_SETS = ((1, 1, 1, 1, 1), (1, 1, 1, 1, 0), (1, 0, 1, 1, 1), (1, 0, 1, 1, 0),
+               (1, 0, 1, 0, 1), (1, 0, 1, 0, 0), (1, 0, 0, 1, 1), (1, 0, 0, 1, 0),
+               (0, 0, 0, 1, 1), (0, 0, 0, 1, 0))
+SEARCH_DEFAULT = (1, 1, 1, 1, 1)
 GPS_L5 = frozenset((1, 3, 4, 6, 8, 9, 10, 11, 14, 18, 23, 24, 25, 26, 27, 28, 30, 32))
 
 
@@ -245,7 +277,8 @@ def _frac(x):
 
 class GnssEmu:
     def __init__(self, clock, player, to_esp, parked=True, wake_delay_s=1.0, fix_delay_s=8.0,
-                 dropouts=(), seed=3, log=None, conditions=(), dual_band=True, gst=True):
+                 dropouts=(), seed=3, log=None, conditions=(), dual_band=True, gst=True,
+                 search_sets=None, search_restart_s=1.0, ignore_rates=False):
         self.clock = clock
         self.player = player
         self.wire = to_esp
@@ -265,9 +298,14 @@ class GnssEmu:
         self.almanac = True                 # elevation / azimuth known while acquiring
         self.loss = False                   # UI toggle
         self.interval_ms = 1000
-        self.rates = {NMEA_GGA: 1, NMEA_GSA: 1, NMEA_GSV: 1, NMEA_RMC: 1,
-                      NMEA_GST: 1 if gst else 0}
-        self.systems = {"GP": True, "GL": True, "GA": True, "GB": True, "GQ": True}
+        self.gst_default = 1 if gst else 0
+        self.rates = {}
+        self.systems = {}
+        self.search_sets = tuple(tuple(x) for x in (search_sets or SEARCH_SETS))
+        self.search_restart_s = search_restart_s
+        self.ignore_rates = ignore_rates
+        self.reboots = 0
+        self._defaults()
         self.had_fix = False
         self._was_lost = False
         self._lost_since = None
@@ -283,6 +321,16 @@ class GnssEmu:
         self.pair_log = []                  # (cmd, args) received
 
     # ---- control ----------------------------------------------------------
+
+    def _defaults(self):
+        """Output rates and constellations as the receiver starts with them."""
+        self.rates = {NMEA_GGA: 1, NMEA_GLL: 1, NMEA_GSA: 1, NMEA_GSV: 1, NMEA_RMC: 1,
+                      NMEA_VTG: 1, NMEA_ZDA: 1, 7: 0, NMEA_GST: self.gst_default, 9: 0, 10: 0}
+        self.systems = dict(zip(TALKER_ORDER, (v == 1 for v in SEARCH_DEFAULT)))
+
+    def search_mask(self):
+        """(GPS, GLONASS, Galileo, BeiDou, QZSS) searched now, as 0/1."""
+        return tuple(1 if self.systems.get(t, True) else 0 for t in TALKER_ORDER)
 
     def now(self):
         return self.clock.monotonic()
@@ -301,9 +349,29 @@ class GnssEmu:
         elif val == 2:
             self.log("gnss emu: hard reset")
             self.baud = 115200
+            self._defaults()
             self.had_fix = False
             self.almanac = False
             self._start(self.fix_delay_s)
+            self._banner()
+
+    def reboot(self):
+        """A restart of the receiver's own (not asked for): rates and
+        constellations back to the defaults, no output for search_restart_s,
+        then a hot start; the $PAIR021 line comes first."""
+        if self.state != "on":
+            return
+        self.reboots += 1
+        self.log("gnss emu: restart to defaults")
+        self._defaults()
+        self.on_since = self.now()
+        self.acq_t0 = self.on_since + self.search_restart_s
+        self.fix_at = self.acq_t0 + 1.5
+        self._banner()
+
+    def _banner(self):
+        self._send(sentence("PAIR021,%s,S,N,2b31f59,2307141645,1d1,0,,,d6e8cd6a,"
+                            "2307141644,8e8e1d4,2307141645,," % VERSION))
 
     def _start(self, fix_delay):
         self.state = "on"
@@ -399,18 +467,60 @@ class GnssEmu:
             self.restart({4: "hot", 5: "warm", 6: "cold", 7: "full"}[cmd])
         elif cmd == 21:
             self._ack(cmd)
-            self._send(sentence("PAIR021,%s,S,N,2b31f59,2307141645,1d1,0,,,d6e8cd6a,"
-                                "2307141644,8e8e1d4,2307141645,," % VERSION))
+            self._banner()
             return
         elif cmd == 50 and args:
             ms = int(args[0])
             if 100 <= ms <= 10000:
                 self.interval_ms = ms
         elif cmd == 62 and len(args) >= 2:
-            self.rates[int(args[0])] = int(args[1])
-        elif cmd == 66 and len(args) >= 4:
-            for key, v in zip(TALKER_ORDER, args[:5]):
-                self.systems[key] = v == "1"
+            k, n = int(args[0]), int(args[1])
+            if not (-1 <= k < NMEA_TYPES) or not (0 <= n <= 20):
+                self._ack(cmd, 4)
+                return
+            if not self.ignore_rates:
+                if k == -1:
+                    gst = self.gst_default
+                    self.gst_default = 0            # the receiver's own default: GST off
+                    sysmap = dict(self.systems)
+                    self._defaults()
+                    self.systems = sysmap
+                    self.gst_default = gst
+                else:
+                    self.rates[k] = n
+        elif cmd == 63 and args:
+            k = int(args[0])
+            if not (-1 <= k < NMEA_TYPES):
+                self._ack(cmd, 4)
+                return
+            self._ack(cmd)
+            for t in (range(NMEA_TYPES) if k == -1 else (k,)):
+                self._send(sentence("PAIR063,%d,%d" % (t, self.rates.get(t, 0))))
+            return
+        elif cmd == 66:
+            want = None
+            if len(args) == 6 and args[5] == "0" and all(a in ("0", "1") for a in args):
+                want = tuple(int(a) for a in args[:5])
+            if want is None or want not in self.search_sets:
+                self._ack(cmd, 4)
+                return
+            self._ack(cmd, 1)
+            self._ack(cmd, 0)
+            if want != self.search_mask():
+                for key, v in zip(TALKER_ORDER, want):
+                    self.systems[key] = v == 1
+                self.log("gnss emu: search %s (restart)" % ",".join(str(v) for v in want))
+                if self.state == "on":
+                    # the receiver restarts: no output, then a hot start
+                    self.on_since = self.now()
+                    self.acq_t0 = self.on_since + self.search_restart_s
+                    self.fix_at = self.acq_t0 + 1.5
+                    self._banner()
+            return
+        elif cmd == 67:
+            self._ack(cmd)
+            self._send(sentence("PAIR067,%s,0" % ",".join(str(v) for v in self.search_mask())))
+            return
         elif cmd == 650:
             self._ack(cmd)
             self.state = "parked"
@@ -595,6 +705,10 @@ class GnssEmu:
                         out.append(sentence("GNGSA,A,%d,%s,%.2f,%.2f,%.2f,%d"
                                             % (dim, ",".join(fields), pdop, hdop,
                                                vdop if dim == 3 else 99.99, sysid)))
+            if self._want(NMEA_GLL):
+                out.append(sentence("GNGLL,%s,%s,%s,%s,%s,A,A" % (la, ns, lo, ew, hms)))
+            if self._want(NMEA_VTG):
+                out.append(sentence("GNVTG,%.2f,T,,M,%.3f,N,%.3f,K,A" % (cog, spd, spd * 1.852)))
             if self._want(NMEA_GST):
                 rms = uere * (1.0 + 0.1 * abs(nw[0]))
                 out.append(sentence("GNGST,%s,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f"
@@ -605,6 +719,10 @@ class GnssEmu:
                 out.append(sentence("GNRMC,%s,V,,,,,,,%s,,,N,V" % (hms, dmy)))
             if self._want(NMEA_GGA):
                 out.append(sentence("GNGGA,%s,,,,,0,00,,,M,,M,," % hms))
+            if self._want(NMEA_GLL):
+                out.append(sentence("GNGLL,,,,,%s,V,N" % hms))
+            if self._want(NMEA_VTG):
+                out.append(sentence("GNVTG,,T,,M,,N,,K,N"))
             if self._want(NMEA_GSA):
                 for talker in TALKER_ORDER:
                     if self.systems.get(talker, True):
@@ -624,6 +742,12 @@ class GnssEmu:
                     g5 = [x for x in group if x[5] is not None]
                     if g5:
                         out += self._gsv(talker, g5, l5, 5)
+        if self._want(NMEA_ZDA):
+            out.append(sentence("GNZDA,%s,%02d,%02d,%04d,," % (hms, tm.tm_mday, tm.tm_mon,
+                                                              tm.tm_year)))
+        if self.systems.get("GA", True):
+            # Galileo return link message: no $PAIR062 type turns it off
+            out.append(sentence("GARLM,000000000000000,%s,F,0000" % hms))
         self.last = {"fix": fix, "condition": cond, "sats_used": len(used),
                      "sats_view": len({(x[0], x[1]) for x in sats}),
                      "hdop": hdop, "pdop": pdop, "vdop": vdop}

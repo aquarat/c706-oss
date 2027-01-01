@@ -3,7 +3,7 @@
 
     python tools/repl_run.py PORT FILE [--idle S] [--prefix "CODE"]
 
-Resets the device, enters the raw REPL in c706_boot's boot window (so the app
+Resets the device into the REPL (c706_boot.request_repl(), so the app
 never starts), and checks that the app's watchdog is not armed (a REPL entered
 through the app's C706:REPL command keeps it armed and the device resets 30 s
 later): if it is, it resets and tries again. Then it sends the optional prefix
@@ -62,7 +62,13 @@ def enter(port):
                 pass
             time.sleep(2)
     for attempt in range(5):
-        t.write(b"import machine\r\nmachine.reset()\r\n\x04")
+        # request_repl(): the next boot stays in the REPL by itself. A plain
+        # reset relied on catching c706_boot's 1 s Ctrl-C window after the
+        # USB port came back; on the Mac the port often comes back later than
+        # that, the app started and armed its watchdog, and every attempt
+        # ended "watchdog armed" (seen 2026-12-31).
+        t.write(b"import machine\r\ntry:\r\n import c706_boot\r\n c706_boot.request_repl()\r\n"
+                b"except Exception:\r\n pass\r\nmachine.reset()\r\n\x04")
         time.sleep(0.5)
         t.close()
         try:

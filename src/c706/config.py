@@ -25,7 +25,7 @@ WINDOW_MAX = 600
 WINDOW_DEFAULT = 120
 WINDOWS = (30, 60, 120, 300, 600)
 STYLES = ("plain", "graph", "solid")
-PAGE_TYPES = ("data", "map", "music")
+PAGE_TYPES = ("data", "map", "music", "gnss")
 ORIENTS = ("heading", "north")
 # map labels per map page (decision 261229-172445-72): "on" (default, absent:
 # at most 8), "few" (at most 4), "off"
@@ -128,6 +128,19 @@ SETTINGS_DEFAULTS = {
     "auto_night": True,        # night level from sunset / sunrise at the GNSS position
     "auto_off_min": 15,        # stopped, no input, no movement, on battery: power off; 0 = never
     "gnss_power": "normal",    # normal | save ($PAIR732 adaptive low power, untested)
+    # constellations the receiver searches besides GPS (always on); Menu > GNSS,
+    # c706.ui.gnss_menu, decision 261231-197 ($PAIR066; the receiver takes only
+    # some sets: SEARCH_SETS in c706.devices.gnss). Default GPS + Galileo +
+    # BeiDou (decision 261231-200): GLONASS is L1-only on this receiver and
+    # QZSS serves Asia-Oceania, not the UK, the EU or the Canaries.
+    "gnss_glonass": False,
+    "gnss_galileo": True,
+    "gnss_beidou": True,
+    "gnss_qzss": False,
+    # the switches above were set by the rider (or by a settings file written
+    # before decision 261231-200, migrated at load): absent ones mean today's
+    # defaults. Set by Settings.set(); not shown anywhere.
+    "gnss_chosen": False,
     "cpu_power_save": True,    # CPU 80..240 MHz frequency scaling (device)
     "power_log": True,         # one line a minute to c706/logs/power.csv
     # sensor debug log (c706.diag.sensorlog, decision 261229-165547-79): every
@@ -206,6 +219,13 @@ POWER_BAR_MAX = (100, 120, 150, 200, 250, 300)
 BAR_KEYS = ("hr_bar", "power_bar", "hr_bar_scale", "power_bar_max", "power_bar_avg",
             "bar_labels", "bar_size")
 RADAR_KEYS = ("radar_bar", "radar_side")
+# settings key -> c706.devices.gnss SYS_* bit (GPS is always searched)
+GNSS_SYS_KEYS = (("gnss_glonass", 2), ("gnss_galileo", 3), ("gnss_beidou", 4), ("gnss_qzss", 5))
+# the switches' defaults before decision 261231-200 (every system on): a
+# settings file without "gnss_chosen" that stores some switch was written
+# then, and the switches it leaves out had these values
+GNSS_OLD_DEFAULTS = {"gnss_glonass": True, "gnss_galileo": True, "gnss_beidou": True,
+                     "gnss_qzss": True}
 SOUND_KEYS = ("sounds", "sound_volume", "sound_radar_keep", "sound_nav", "sound_ride",
               "sound_lap", "sound_climb", "sound_radar", "sound_radar_clear", "sound_reminder",
               "sound_device", "sound_sensor", "sound_keys")
@@ -354,6 +374,11 @@ def validate_page(p, sources=None, units=None):
                "fields": fields[:layouts.MAP_FIELDS_MAX]}
         if p.get("labels") in ("few", "off"):
             out["labels"] = p["labels"]
+    elif t == "gnss":
+        # the GNSS page (c706.ui.pages.gnss): sky plot north up unless "heading"
+        out = {"type": "gnss"}
+        if p.get("orient") == "heading":
+            out["orient"] = "heading"
     else:
         out = {"type": t}
     # "bars": false hides the HR / power bars on this page (default: shown
@@ -438,6 +463,16 @@ def save_pages(root, doc):
     atomic_write(pages_path(root), json.dumps(doc))
 
 
+def gnss_mask(get):
+    """The constellation mask (bit SYS_*) the settings ask for; get(key) reads
+    a setting. GPS (bit 1) is always in it."""
+    m = 1 << 1
+    for k, bit in GNSS_SYS_KEYS:
+        if get(k):
+            m |= 1 << bit
+    return m
+
+
 def new_page(kind):
     """A fresh page of the given type for the page editor."""
     if kind == "map":
@@ -445,6 +480,8 @@ def new_page(kind):
                 "fields": [_f("speed"), _f("distance")]}
     if kind == "music":
         return {"type": "music"}
+    if kind == "gnss":
+        return {"type": "gnss"}
     return {"type": "data", "layout": "4", "fields": [
         _f("speed"), _f("distance"), _f("ride_time"), _f("hr")]}
 
@@ -463,6 +500,25 @@ def settings_defaults(board=None):
     return d
 
 
+def _migrate_gnss(values, stored):
+    """Constellation switches of a settings file from before decision
+    261231-200. A file that stores none of them had the old default (every
+    system) and gets today's default. One that stores some was the rider's
+    choice: the switches it leaves out keep their old default (on), and
+    "gnss_chosen" marks the file as migrated. Returns True when it changed
+    anything."""
+    if not isinstance(stored, dict) or "gnss_chosen" in stored:
+        return False
+    keys = [k for k in GNSS_OLD_DEFAULTS if k in stored]
+    if not keys:
+        return False
+    for k in GNSS_OLD_DEFAULTS:
+        if k not in stored:
+            values[k] = GNSS_OLD_DEFAULTS[k]
+    values["gnss_chosen"] = True
+    return True
+
+
 class Settings:
     """Device settings with defaults; saves only changed values."""
 
@@ -472,9 +528,12 @@ class Settings:
         self.values = {}
         for k in self.defaults:
             self.values[k] = self.defaults[k]
+        self.migrated = False
         if values:
             self._merge(values)
-        self.dirty = False
+            self.migrated = _migrate_gnss(self.values, values)
+        # a migrated file is written back at the next save
+        self.dirty = self.migrated
 
     def _merge(self, d):
         if not isinstance(d, dict):
@@ -512,6 +571,8 @@ class Settings:
         if self.values.get(key) != value:
             self.values[key] = value
             self.dirty = True
+            if key in GNSS_OLD_DEFAULTS:
+                self.values["gnss_chosen"] = True
 
     def delta(self):
         out = {}

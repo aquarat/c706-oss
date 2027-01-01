@@ -23,8 +23,15 @@ def main_menu(app):
         # 261229-084205-54)
         out = [Item("Sounds", ACTION, action=_quick_sounds,
                     value=lambda: "On" if app.settings.get("sounds") else "Off")]
+        # the page's own items between two group lines: under Sounds and
+        # under the last of them; the general items follow (decision
+        # 270101-105700-201)
         if page is not None:
-            for it in page.menu_items():
+            own = page.menu_items()
+            if own:
+                out[0].sep = True
+                own[-1].sep = True
+            for it in own:
                 out.append(it)
         out.append(Item("Pages", SUB, action=lambda a: a.page_editor(None)))
         # routes and climbs (c706.ui.route_menu)
@@ -47,6 +54,9 @@ def main_menu(app):
         out.append(Item("Sound settings", SUB, action=sounds_menu))
         out.append(Item("Ride", SUB, action=ride_menu))
         out.append(Item("Sensors", SUB, action=sensors_menu))
+        # constellations the receiver searches (c706.ui.gnss_menu)
+        from c706.ui.gnss_menu import gnss_menu
+        out.append(Item("GNSS", SUB, action=gnss_menu))
         # phone link: pairing, forget, track popup (c706.phone.menu)
         from c706.phone.menu import phone_menu
         out.append(Item("Phone", SUB, action=phone_menu))

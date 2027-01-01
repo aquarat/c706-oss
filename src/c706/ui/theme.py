@@ -107,6 +107,16 @@ class Theme:
         self._fill = {}
         self._line = {}
         self._ink = {}
+        self._sys = None
+
+    def system_colours(self):
+        """GNSS constellation colours (array('H'), index = SYS_*)."""
+        p = self._sys
+        if p is None:
+            lst = PAL.system_rgb(self.name, self.palette)
+            p = array("H", [rgb(c[0], c[1], c[2]) for c in lst])
+            self._sys = p
+        return p
 
     def zone_line(self, kind):
         """Full zone colours (array('H'), index = zone)."""

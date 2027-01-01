@@ -4,12 +4,20 @@ C706 the backend is c706.phone.ams.AmsMedia, docs/design/media.md).
 
 Touch: the previous / play-pause / next buttons and volume - / +.
 Keys: B opens the page menu, whose first items are the same commands.
-Without a phone the page shows the backend's status line. The track popup
+Without a phone the page shows the backend's status line.
+
+Title (decision 270101-105700-203): as many lines as fit above the artist
+and album, in the largest "song" font (38 to 21 px bold) that shows all of
+it (title_layout): two lines of 38 px on the full page, down to three of
+24 px; a title that needs more leaves out the album line, whose space gives
+up to four lines (three of 21 px with the HR and power bars on); only then
+is it shortened with an ellipsis. The track popup
 (c706.ui.nowplaying) and music key feedback stay off while this page shows.
 """
 
 from c706 import input as I
 from c706.ui import draw, layouts
+from c706.ui import text as TX
 from c706.ui.pages.base import Page, bars_item
 
 # positions without bars; with the HR / power bars on, the controls keep their
@@ -19,6 +27,10 @@ CTRL_Y = Y0 + 300          # centre line of prev / play / next
 VOL_Y = Y0 + 392           # top of the volume row
 PROG_Y = Y0 + 236
 PLAY_R = 42                            # play / pause circle radius
+TITLE_TOP = 48                         # title's first line below the content top
+TITLE_TOP_BARS = 44
+TITLE_MAX_LINES = 4
+PROG_GAP = 4                           # draw_progress clears from prog_y - 4 every second
 _CTRL_UP = layouts.CONTENT_H - 300     # distances from the bottom of the content
 _VOL_UP = layouts.CONTENT_H - 392
 _PROG_UP = layouts.CONTENT_H - 236
@@ -45,7 +57,8 @@ class MusicPage(Page):
         self.ctrl_y = bottom - _CTRL_UP
         self.vol_y = bottom - _VOL_UP
         self.prog_y = bottom - _PROG_UP
-        self.title_lines = 2 if self.ch >= layouts.CONTENT_H else 1
+        self._tl_key = None
+        self._tl = None
 
     def restyle(self):
         self.full = True
@@ -94,24 +107,66 @@ class MusicPage(Page):
                 surf.text(sf, lines[i], (W - lw) // 2, Y0 + 160 + i * (sf.height + 2), th.muted)
             self.draw_controls(surf, False, False)
             return
-        y = Y0 + 48 if self.title_lines > 1 else Y0 + 44
         title = st.title or "Unknown title"
-        tf, lines = f.fit_wrap("big", title, W - 32, self.title_lines)
+        y, tf, lines, album = self.title_layout(title, bool(st.artist), bool(st.album))
         for ln in lines:
             lw = tf.measure(ln)
             surf.text(tf, ln, (W - lw) // 2, y, th.fg)
-            y += tf.height + 2
+            y += tf.height
         y += 8
         if st.artist:
             af, a, aw = f.fit("body", st.artist, W - 32)
             surf.text(af, a, (W - aw) // 2, y, th.fg)
             y += af.height + 4
-        if st.album:
+        if album:
             af, a, aw = f.fit("small", st.album, W - 32)
             surf.text(af, a, (W - aw) // 2, y, th.muted)
         self.draw_progress(surf, self.app.media.position(self.app.tel.utc()), st.duration_s)
         self.draw_controls(surf, True, st.playing, self.app.media)
         self.draw_volume(surf, st.volume)
+
+    def title_layout(self, title, artist, album):
+        """(y, font, lines, album shown) for the title: the largest font of
+        the "song" ladder in which it wraps, without shortening, into the
+        lines that fit between the title's top and the artist and album
+        above the progress bar; with the album line first (down to 24 px),
+        then without it (down to 21 px); else the ladder's last font,
+        ellipsized, without the album. Kept
+        for the last title (draw_all runs on every state change)."""
+        key = (title, artist, album)
+        if key == self._tl_key:
+            return self._tl
+        f = self.app.fonts
+        full = self.ch >= layouts.CONTENT_H
+        top = self.y0 + (TITLE_TOP if full else TITLE_TOP_BARS)
+        below = 8 + (f.body.height + 4 if artist else 0)
+        room = self.prog_y - PROG_GAP - top - below
+        ladder = f.ladders["song"]
+        w = layouts.SCREEN_W - 32
+        r = None
+        for keep in ((True, False) if album else (False,)):
+            h = room - (f.small.height if keep else 0)
+            # the album goes before the title drops to the last (21 px) step
+            for tf in (ladder[:-1] if keep else ladder):
+                n = h // tf.height
+                if n > TITLE_MAX_LINES:
+                    n = TITLE_MAX_LINES
+                if n < 1:
+                    continue
+                lines, complete = TX._wrap_lines(tf, title, w, n)
+                if complete:
+                    r = (top, tf, lines, keep)
+                    break
+            if r is not None:
+                break
+        if r is None:
+            tf = ladder[-1]
+            n = room // tf.height
+            n = 1 if n < 1 else (TITLE_MAX_LINES if n > TITLE_MAX_LINES else n)
+            r = (top, tf, TX.wrap(tf, title, w, n), False)
+        self._tl_key = key
+        self._tl = r
+        return r
 
     def draw_progress(self, surf, pos, dur):
         th = self.app.theme

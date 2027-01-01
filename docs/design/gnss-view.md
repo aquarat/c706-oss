@@ -4,6 +4,8 @@ A data field that shows what the receiver sees: a sky plot of the satellites, th
 signal strength (C/N0) per band, and the fix quality. It is one field source (`gnss_sky`)
 that adapts to the size of its cell, so it is most useful on pages with few fields.
 Decision record: [261228-101705-21](../decisions/261228-101705-21-gnss-sky-table-and-diagnostic-field.md).
+The GNSS page (a whole page built on this view), GST and the constellation switches are in
+[gnss-page.md](gnss-page.md).
 
 Code: `src/c706/devices/gnss.py` (sky table, quality values), `src/c706/ui/gnss_view.py`
 (the field), `sim/gnss_emu.py` (emulated sky). Tests: `tests/test_gnss_*.py`. Goldens:
@@ -32,34 +34,122 @@ first census of our unit is under "Seen on the C706" below.
 - Satellite numbers in NMEA 4.11 style (per system) and in the older extended ranges (SBAS
   33-64 or 120-158, GLONASS 65-96, QZSS 193-202, BeiDou 201-263 / 401-463, Galileo
   301-336), both normalised.
-- GST may be off by default. `Gnss.set_nmea_rate(G.NMEA_GST, 1)` sends `$PAIR062,8,1`; the
-  number 8 for GST is assumed from the Airoha PAIR numbering and is untested. Nothing sends
-  it by default.
+- GST is off by default in the receiver. `$PAIR062,8,1` turns it on (verified on hardware
+  2026-12-31); the app sends it after the baud lock (`Gnss.gst_on`, decision
+  261231-142900-196, [gnss-page.md](gnss-page.md)).
 
 **Seen on the C706** (verified on hardware 2026-12-30, gnss-stall session: 10 s of raw UART
 at 115200 from the REPL, on a desk by a window with a 3D fix, after the app had set GSV every 5
 fixes): per second `GNRMC`, `GNGGA`, `GNGLL`, `GNVTG`, `GNZDA`, four `GNGSA` (one per system)
 and two `GARLM`; GSV groups from GP (signal ids 1 and 8: L1 C/A and L5), GL (1), GA (7 and 1:
-E1 and E5a) and GB (1 and 4), 17 sentences per GSV epoch. No GST (so `gnss_acc` uses HDOP x
-UERE). With every GSV at 1 Hz the app read 1.6 KB/s and 28 sentences/s; with GSV every 5 fixes
-0.8 KB/s and 14 sentences/s.
+E1 and E5a) and GB (1 and 4), 17 sentences per GSV epoch. No GST until it is asked for (now
+done at boot, so `gnss_acc` is GST's; before, HDOP x UERE). The receiver's firmware reports
+itself as `AG3335M_V3.1.3.AG3335_20241105` (`$PAIR021`, verified on hardware 2026-12-31).
+With every GSV at 1 Hz the app read 1.6 KB/s and 28 sentences/s; with GSV every 5 fixes
+0.8 KB/s and 14 sentences/s. Since the trim (decision 261231-155600-198): RMC, GGA, one GSA
+per system searched, GST, and GSV only while something shows it: 0.37 KB/s and 6 sentences/s
+with nothing on screen (below, "Seen on the C706 (trim and check)").
 
-## GSV rate (decision 261230-110)
+## GSV rate (decisions 261230-110 and 261231-198)
 
-GSV is about 64 % of the receiver's bytes (1.6 against 0.8 KB/s at rates 1 and 5, measured)
-and most of the parser's work, but only the sky view uses its satellites. `Gnss.run()` sends `$PAIR062,3,5` (GSV every 5 fixes) after the baud
-lock, and `$PAIR062,3,1` while a sky view is on screen: `GnssView.poll()` calls
-`Gnss.want_sky(now)`, and the rate goes back to 5 once no view has polled for `SKY_HOLD_MS`
-(3 s). The receiver acknowledged both (`$PAIR001,062,0`) and switched within a second
-(verified on hardware 2026-12-30). Three sends without an ack, or a refusal, and it stops until
-the wanted rate changes; `wake()` and `hard_reset()` send it again. `gsv_slow = 0` leaves the
-receiver alone; the self-test rig sets 1 (every fix), so captures see the full output after an
-app session.
+GSV is most of the receiver's bytes and of the parser's work, but only the sky views use its
+satellites and only three things show the in-view count: the sky view (`gnss_sky` field), the
+GNSS page and the "IN VIEW" field (`sats_view`). `Gnss.gsv_rate_wanted()`:
+
+| on screen | rate | how the driver knows |
+|---|---|---|
+| a sky view (field or GNSS page) | every fix (`$PAIR062,3,1`) | `GnssView.poll()` calls `Gnss.want_sky(now)` |
+| the IN VIEW field | every 5th fix (`$PAIR062,3,5`) | its source calls `Gnss.want_view()` (`sources.ON_READ["sats_view"]`, set by `c706.main`) |
+| neither | off (`$PAIR062,3,0`, `gsv_idle = 0`) | no call for `SKY_HOLD_MS` (3 s) |
+
+`gsv_idle = None` (the default outside the app) keeps the old rule: every 5th fix with no sky
+view. When GSV goes off, `sats_view` is cleared (the channel empty, `sats_view = 0`): no count
+rather than an old one; the IN VIEW field shows "--" until the next GSV. Three sends without
+an ack, or a refusal, and it stops until the wanted rate changes; `wake()`, `hard_reset()` and
+every output-check correction send it again. `gsv_slow = 0` leaves the receiver alone.
 
 With `sky_on_demand` (set by `c706.main`), GSV fills the sky table only while a view wants it:
-otherwise only the in-view count is read (`sats_view` stays current), and the table keeps what
-GSA lists as used. When a view appears the next GSV epoch fills it (43 satellites, 24 tracked
-within a second on the C706).
+otherwise only the in-view count is read, and the table keeps what GSA lists as used. When a
+view appears the next GSV epoch fills it (43 satellites, 24 tracked within a second on the C706,
+all systems on).
+
+## Output trim (decision 261231-198)
+
+With `Gnss.trim` (set by `c706.main`) `run()` turns GLL, VTG and ZDA off (`$PAIR062,1,0`,
+`5,0`, `6,0`; `trim_rates`, `trimmed()`): nothing reads GLL or ZDA, and VTG only stood in for
+a missing RMC. GARLM (the Galileo SAR return link message, one a second) cannot be turned off:
+the receiver answers `$PAIR063` for types 0-10 and none of them is RLM (11 and up: result 4).
+What stays: RMC, GGA, four GSA, GST, GARLM, and GSV as above.
+
+The self-test rig (`c706.diag.core`) sets `output_defaults`: `$PAIR062,-1,0` once, the
+receiver's own defaults (GSV every fix, GLL, VTG, ZDA on, GST off), because the receiver keeps
+the app's rates across an ESP reset and the self-test's census should see every sentence.
+
+## Output check (decision 261231-199)
+
+`Gnss.guard` (on) compares what arrives with what the receiver acknowledged, outside a 3 s
+grace after any command:
+
+| evidence | when |
+|---|---|
+| GLL, VTG or ZDA | while acknowledged off |
+| GSV too often | any GSV at rate 0; gaps under `rate - 1` epochs at rate 5, twice in a row |
+| GSV too rare | gaps over `2 x rate` at rate 1 or 2, twice in a row; none for `3 x rate + 2` epochs |
+| GST missing | more than 5 epochs with a fix and no GST while acknowledged on |
+| a constellation that is off | a GSV talker or a GSA PRN of a system not in the set read back "ok" |
+| restart line | `$PAIR021` (the receiver prints it as it starts), not within 10 s of a restart we caused |
+
+`guard_step()` (from `run()`, once a second) then forgets every rate and re-checks the set
+(`$PAIR067`; `$PAIR066` only if it differs), so the trim, GSV and GST go out again; one event
+log line per correction: `gnss: receiver output differs (restart banner, GLL, VTG, ZDA on):
+configuration sent again (1 in the last hour)`. Between corrections it waits 0, 10, 30, 60,
+120, 300 s (by how many there were in the last hour); after 6 in an hour it stops until an
+hour after the first and logs that once. Evidence that arrives while it waits is kept.
+`corrections`, `guard_capped` and `guard_last` count and say what it did.
+
+### Seen on the C706 (trim and check)
+
+Verified on hardware (2026-12-31), the owner's C706 on a desk by a window with a 3D fix,
+firmware of commit febde2b, with `tools/gnss_trim_check.py` (the app started from a clean
+REPL; `MODE = 'compare'` for the first table).
+
+Raw UART in a clean REPL first: every `$PAIR062` above was acknowledged (`$PAIR001,062,0`),
+read back by `$PAIR063`, and the sentence was gone within a second; `$PAIR062,-1,0` brought
+back every default rate. `$PAIR063` answers types 0 to 10 (7, 9 and 10 off by default) and
+refuses 11 and up (result 4). GARLM came once a second there
+(`$GARLM,<beacon id>,<time>,F,<code>`) and in none of the app's censuses later that day; why it
+comes and goes is not known.
+
+What the app reads from the receiver, 10 s each (bytes and sentences per second, the
+parser's share of a core from `Gnss.busy_us`):
+
+| output | systems | bytes/s | sentences/s | parser |
+|---|---|---|---|---|
+| before this change: GLL, VTG, ZDA on, GSV every 5th, GST | all five | 704 | 12.7 | 3.1 % |
+| trimmed, GSV off (nothing on screen) | all five | 414 | 7.0 | 2.5 % |
+| trimmed, GSV off (nothing on screen) | GPS + Galileo + BeiDou (default) | 367-371 | 5.7-5.9 | 2.0-2.4 % |
+| trimmed, IN VIEW field on screen (GSV every 5th) | default | 536 | 8.1 | 2.6 % |
+| trimmed, sky view on screen (GSV every fix) | default | 1131-1180 | 18.1-18.8 | 6.1-6.4 % |
+| trimmed, sky view on screen | all five | 1217 | 20.8 | 7.0 % |
+
+The GSV rate followed the screen each time (0, 5, 1, 0 again). With the sky view: every
+system 37 in view, 19 tracked, 16 used, HDOP 0.71, GST 12.9 m; GPS + Galileo + BeiDou 36 in
+view, 18 tracked, 16 used, HDOP 0.72, 13.4 m (indoors, GLONASS added one satellite in view).
+
+The output check, the receiver changed behind the driver's back (one correction each, one
+log line each, the census afterwards the trimmed one again at 364-370 bytes/s):
+
+| change | corrected after | reasons in the log line |
+|---|---|---|
+| `$PAIR062,1,1` (GLL on) | 1.4 s | GLL on |
+| `$PAIR062,3,1` (GSV every fix) | 2.0 s (the second correction: 10 s wait already over) | GSV too often |
+| the nRF hard reset (`E2 02 07 .. 02`) without telling the driver | 15.1 s (third in the hour: waited for 30 s after the second) | GLL, VTG, ZDA on, restart banner, GSV too often, a constellation that is off |
+| `$PAIR066,1,1,1,1,1,0` (every system; the receiver restarts) | 40.3 s (fourth: waited for 60 s after the third) | restart banner |
+
+After the hard reset and the `$PAIR066` the set was sent again and read back
+(`gnss: systems GPS+Galileo+BeiDou: ok`) 4.7 s after the correction. The hard reset prints
+`$PAIR021`. The cap (6 in an hour) was not reached on the unit; it is covered by
+`tests/test_gnss_trim.py`.
 
 ## Sky table (`c706.devices.gnss.Sky`, `gnss.sky`)
 
@@ -205,7 +295,8 @@ the rider's heading are in line of sight; half of the others are not tracked, ha
 satellites listed without C/N0 for 10 s, then empty GSVs; hot start 1.5 s after), `cold` (a
 cold start: almanac lost, so elevation and azimuth are empty until the fix after
 `fix_delay_s`). Acquisition brings satellites in strongest first. Options `dual_band=True`,
-`gst=True`; `$PAIR062,8,n` and `$PAIR066` (five systems) are honoured. `status()` has
+`gst=True`; `$PAIR062,8,n`, `$PAIR063`, `$PAIR066` (the sets the C706's receiver accepts,
+others refused with result 4) and `$PAIR067` are honoured ([gnss-page.md](gnss-page.md)). `status()` has
 `condition` and `sky` (fix, used, in view, DOPs).
 
 In the simulator (`sim/run.py`, `sim/world.py`, `sim/server.py`, docs/design/sim.md):
@@ -261,9 +352,9 @@ normal boot): 6.2 % of a core with every GSV, 2.5 % with GSV every 5 fixes.
 
 ## Not done
 
-- Only a first census of the real AG3352Q exists (above, with a fix): what it prints with
-  nothing in view, whether `$PAIR062,8,1` turns GST on and the number of satellites it lists
-  without a fix are still assumptions.
+- Only a first census of the real receiver exists (above, with a fix; GST and the
+  constellation sets in [gnss-page.md](gnss-page.md)): what it prints with nothing in view
+  and the number of satellites it lists without a fix are still assumptions.
 - The UERE of 3 m for HDOP-based accuracy is not calibrated.
 - `gnss_acc` as a plain field shows whole metres (the distance quantity's `m` format).
 - L2 / E5b / B2I / B3 / E6 signals are dropped; SBAS / DGPS corrections are only shown as the

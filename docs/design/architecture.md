@@ -438,7 +438,8 @@ simulator, written atomically (temp file + rename):
       {"src": "gnss_sky", "orient": "heading"},
       {"src": "speed"}
     ]},
-    {"type": "music"}
+    {"type": "music"},
+    {"type": "gnss", "orient": "heading"}
   ]
 }
 ```
@@ -448,6 +449,8 @@ simulator, written atomically (temp file + rename):
   sources with a zone model). `window`: graph span in seconds (30..600).
 - `bars` (optional, any page type): `false` hides the HR and power bars on that page while
   they are on in the settings; kept only when it is exactly `false` (absent = shown).
+- `type`: `data`, `map`, `music` or `gnss` (the GNSS page, `src/c706/ui/pages/gnss.py`; its
+  `orient` is `"heading"` or absent for north up; [gnss-page.md](gnss-page.md)).
 - `orient` on a field (only for `gnss_sky`, the GNSS diagnostic view of
   `src/c706/ui/gnss_view.py`): `"north"` (default, also when absent) or `"heading"` for the
   sky plot. Map pages have their own page-level `orient` (`"heading"` default, `"north"`) and

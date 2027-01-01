@@ -136,9 +136,13 @@ class Rig:
                 self.gnss_tap.on_rx.append(self.nmea)
                 power = self.link.gps_power if self.link is not None else None
                 self.gnss = Gnss(self.gnss_tap, None, self.clock, None, log, power=power)
-                # the self-test and captures see every sentence: GSV back to every
-                # fix after an app session that slowed it (decision 261230-110)
+                # the self-test and captures see every sentence: the receiver's
+                # default output ($PAIR062,-1,0: GSV every fix, GLL, VTG, ZDA
+                # on) after an app session that slowed or trimmed it; the
+                # receiver keeps rates across an ESP reset (decisions
+                # 261230-110, 261231-198)
                 self.gnss.gsv_slow = 1
+                self.gnss.output_defaults = True
             except Exception as e:
                 self.errors["gnss"] = repr(e)
                 self.gnss = None

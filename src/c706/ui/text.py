@@ -61,6 +61,9 @@ FIT = {
     "cap": ("ui18b", "ui16b"),
     "bar": ("ui18b", "ui16b"),
     "big": ("ui38b", "ui32b", "ui28b", "ui24b"),
+    # the music page's title, which wraps onto more lines before it is
+    # shortened (decision 270101-105700-203)
+    "song": ("ui38b", "ui32b", "ui28b", "ui24b", "ui21b"),
 }
 FIT_CACHE_MAX = 160      # entries over all roles and widths; cleared when full
 ELLIPSIS = "\u2026"

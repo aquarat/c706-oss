@@ -97,9 +97,18 @@ What we want the firmware to do, in roughly the order we intend to build it. Sta
   Battery); every icon in one 16 px box at an even pitch. Not seen on a C706 yet.
 - **built** **GNSS diagnostic field**: sky plot, per-satellite SNR bars (L1/L5), fix type,
   DOPs, estimated accuracy, TTFF; adapts to the cell size — `docs/design/gnss-view.md`.
-- **built** GNSS NMEA parsing, Airoha wake/init, baud probing, GSV every 5 fixes outside the sky
-  view (decision 261230-034619-110). **planned** A-GNSS data source
+- **built** GNSS NMEA parsing, Airoha wake/init, baud probing; GSV every fix with a sky view,
+  every 5th with the IN VIEW field, off otherwise; GLL, VTG, ZDA off; the receiver's output
+  watched and its configuration sent again after a restart, rate-limited (decisions
+  261230-034619-110, 261231-155600-198, -199). **planned** A-GNSS data source
   (from the companion app, and over Wi-Fi).
+- **built** **GNSS page** (a page type, not a default page): sky plot by constellation, the
+  error drawn to scale from the receiver's GST ellipse, DOPs, per-constellation counts, L1 /
+  L5 C/N0 columns; GST every fix; **constellation switches** in Menu > GNSS, set with
+  `$PAIR066` and read back (decisions 261231-142900-195 to -197); GPS + Galileo + BeiDou by
+  default (decision 261231-155600-200) — `docs/design/gnss-page.md`. **planned** TTFF per
+  constellation set; current per set needs a meter on the battery (the C706 cannot measure
+  it); L1-only mode.
 - **built** Ride recording to FIT with crash recovery, laps, auto-pause (resumes at 2 km/h, no
   distance while paused), auto-lap, ride summary.
 - **built** (untested on the C706) Ride history (2026-12-29): a summary record per ride in

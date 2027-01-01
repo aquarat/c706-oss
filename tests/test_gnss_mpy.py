@@ -105,6 +105,18 @@ if gfx is not None:
                 h = (h * 31 + b[i]) & 0xFFFFFF
             crc.append(h)
             texts.append(list(v._texts(g)))
+        # the GNSS page (c706.ui.pages.gnss)
+        from c706.ui.pages import gnss as gnss_page
+        surf.fill(0)
+        pv = gnss_page.GnssPageView(app, {"type": "gnss"}, layouts.CONTENT_Y, layouts.CONTENT_H)
+        pv.poll()
+        pv.draw(surf)
+        b = surf.buffer()
+        h = 0
+        for i in range(0, len(b), 7):
+            h = (h * 31 + b[i]) & 0xFFFFFF
+        crc.append(h)
+        texts.append([list(t) for t in pv.head_texts(g)] + [list(pv.acc_texts(g))])
     res["pixels"] = crc
     res["texts"] = texts
     if MPY:
@@ -134,6 +146,29 @@ if gfx is not None:
         v.draw(surf)
         res["alloc_draw_full"] = gc.mem_alloc() - a0
         gc.enable()
+        gc.collect()
+        gc.disable()
+        a0 = gc.mem_alloc()
+        for i in range(50):
+            clock.advance(10)
+            pv.poll()
+        res["alloc_page_poll50"] = gc.mem_alloc() - a0
+        gc.enable()
+        pv.invalidate()
+        pv.poll()
+        pv.draw(surf)                   # the theme changed: its shades are made once
+        gc.collect()
+        a0 = gc.mem_alloc()
+        pv.invalidate()
+        pv.poll()
+        pv.draw(surf)
+        res["alloc_page_draw"] = gc.mem_alloc() - a0
+        gc.collect()
+        a0 = gc.mem_alloc()
+        clock.advance(1000)
+        pv.poll()
+        pv.draw(surf)                   # a new second: the header only
+        res["alloc_page_head"] = gc.mem_alloc() - a0
 print(json.dumps(res))
 '''
 
@@ -175,10 +210,13 @@ def test_same_table_texts_and_pixels_on_micropython(tmp_path):
     if "pixels" in a and "pixels" in b:
         assert a["texts"] == b["texts"]
         assert a["pixels"] == b["pixels"]
-        # no heap use by polls of an unchanged view
+        # no heap use by polls of an unchanged view or page
         assert a["alloc_poll50"] == 0, a["alloc_poll50"]
+        assert a["alloc_page_poll50"] == 0, a["alloc_page_poll50"]
     # parsing one epoch of ~25 sentences allocates only the numbers it reads
     assert a["alloc_epoch"] < 4000, a["alloc_epoch"]
-    print("MicroPython heap: epoch %d B (%d sentences), 50 polls %s B, text draw %s B, full draw %s B"
+    print("MicroPython heap: epoch %d B (%d sentences), 50 polls %s B, text draw %s B, full draw %s B,"
+          " page draw %s B, page header %s B"
           % (a["alloc_epoch"], a["epoch_lines"], a.get("alloc_poll50"),
-             a.get("alloc_draw_text"), a.get("alloc_draw_full")))
+             a.get("alloc_draw_text"), a.get("alloc_draw_full"), a.get("alloc_page_draw"),
+             a.get("alloc_page_head")))

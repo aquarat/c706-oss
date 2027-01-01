@@ -10,6 +10,10 @@ Items:
   Item(label, INFO, value=f)          f() -> text, not selectable
 `value` (callable -> text) may be given for any kind to show text at the
 right; `thumb` (callable(surf, x, y, w, h, fg, bg)) draws a small preview.
+`sep=True` draws the group line under the row: a SEP_H px line across the
+whole row in the muted colour, also under a selected row, where the usual
+1 px divider is inset and left out (Menu: the page's own items, decision
+270101-105700-201). Rows keep ROW_H, so scrolling and taps are unchanged.
 
 Keys: D next item, E previous item (wrapping; hold to move faster without
 wrapping), C select, A back, B close all menus. Touch: tap an item to select
@@ -50,6 +54,7 @@ RING_ROWS = 12             # rows kept rendered off-screen: 320 x 672 px, 430 KB
 FLING_MS = 250             # a release at v px/s carries the list v * 0.25 s further
 FLING_MAX = 2 * VIEW_H     # at most two screenfuls
 GLIDE_TAU_MS = 60          # time constant of the glide to rest
+SEP_H = 3                  # the group line under a row with sep=True
 TAP_STOP_PX = 8            # a tap while the list glides further than this only stops it
 
 
@@ -97,7 +102,7 @@ _RING = _Ring()
 class Item:
     def __init__(self, label, kind=ACTION, action=None, get=None, put=None, options=None,
                  lo=0, hi=100, step=1, fmt=None, value=None, thumb=None, enabled=True,
-                 big_step=None):
+                 big_step=None, sep=False):
         self.label = label
         self.kind = kind
         self.action = action
@@ -112,6 +117,7 @@ class Item:
         self.value = value
         self.thumb = thumb
         self.enabled = enabled
+        self.sep = sep
 
     def value_text(self):
         if self.value is not None:
@@ -321,14 +327,22 @@ class ListMenu(Screen):
         if ring is None:
             surf.fill_rect(0, y, w, ROW_H, bg)
             self.draw_row(surf, i, y)
+            self._sep(surf, i, y)
             return
         k = i % RING_ROWS
         sy = k * ROW_H
         if _RING.rows[k] != i:
             ring.fill_rect(0, sy, SCREEN_W, ROW_H, bg)
             self.draw_row(ring, i, sy)
+            self._sep(ring, i, sy)
             _RING.rows[k] = i
         surf.blit(ring, 0, y, 0, sy, w, ROW_H)
+
+    def _sep(self, surf, i, y):
+        """The group line under row i when its item has sep=True (drawn for
+        every list menu, over whatever its draw_row drew)."""
+        if getattr(self.items[i], "sep", False):
+            surf.fill_rect(0, y + ROW_H - SEP_H, SCREEN_W - 5, SEP_H, self.app.theme.muted)
 
     def draw_scrollbar(self, surf):
         n = len(self.items)

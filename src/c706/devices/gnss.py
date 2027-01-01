@@ -8,6 +8,19 @@ modified for the C706 MicroPython firmware.
   2 s until a sentence with a valid checksum arrives; then the rate stays.
 - Sentences: RMC, GGA, GSA, GSV, GST, VTG from any talker (GN, GP, GL, GA,
   GB, BD, GQ, GI ...), checksum required; $PAIR001,<cmd>,<result> acks.
+  GLL and ZDA are only noted (the output check); GARLM is ignored.
+- Output (decision 261231-198): with `trim` (the app) GLL, VTG and ZDA are
+  turned off ($PAIR062,<type>,0: nothing reads them; VTG only stood in for a
+  missing RMC); GSV comes every fix while a sky view shows, every gsv_slow
+  fixes while the in-view count is on screen (want_view()), and not at all
+  otherwise (gsv_idle = 0). `output_defaults` (the self-test rig) sends
+  $PAIR062,-1,0 once: the receiver's own full output.
+- Output check (decision 261231-199): the driver watches what the receiver
+  sends against what it was told (a trimmed sentence back, GSV more or less
+  often than set, GST missing, a constellation that is off, a $PAIR021
+  restart banner) and sends the whole configuration again, at most
+  GUARD_CAP times an hour with GUARD_GAP_MS between corrections, one log
+  line each. Receiver restarts of any cause show up this way.
 - Telemetry (base units): lat, lon (degrees), gnss_alt (m, MSL), gnss_speed
   (m/s), heading (degrees true), fix (0 none, 2 2D, 3 3D), sats (used),
   sats_view (in view: per talker the largest GSV count over its signals,
@@ -122,18 +135,80 @@ _NO_AZ = const(0xFFFF)
 NO_EL = 255                   # public copies for the view
 NO_AZ = 0xFFFF
 
-# $PAIR062 sentence types
+# $PAIR062 sentence types (Quectel LC29H&LC79H Series GNSS Protocol
+# Specification V1.1, 2.3.13; each acknowledged by the C706's receiver,
+# verified on hardware 2026-12-31). -1 resets every type to its default.
 NMEA_GGA = const(0)
+NMEA_GLL = const(1)
 NMEA_GSA = const(2)
 NMEA_GSV = const(3)
 NMEA_RMC = const(4)
-NMEA_GST = const(8)           # assumed (Airoha PAIR numbering), not checked on the module
+NMEA_VTG = const(5)
+NMEA_ZDA = const(6)
+NMEA_GST = const(8)
+NMEA_DEFAULTS = const(-1)
+# turned off with `trim` (decision 261231-198): nothing in the firmware reads
+# GLL or ZDA, and VTG only stands in for a missing RMC
+TRIM_TYPES = (NMEA_GLL, NMEA_VTG, NMEA_ZDA)
+TRIM_NAMES = {NMEA_GLL: "GLL", NMEA_VTG: "VTG", NMEA_ZDA: "ZDA"}
 
-# GSV output rate ($PAIR062,3,<n>, decision 261230-110): every GSV_SLOW fixes,
-# every fix while a sky view polled within SKY_HOLD_MS (want_sky())
+# GSV output rate ($PAIR062,3,<n>, decisions 261230-110 and 261231-198): every
+# fix while a sky view polled within SKY_HOLD_MS (want_sky()), every GSV_SLOW
+# fixes while the in-view count was read within SKY_HOLD_MS (want_view()),
+# else gsv_idle (the app: 0, off; None: GSV_SLOW as before)
 GSV_SLOW = const(5)
 SKY_HOLD_MS = const(3000)
 RATE_TRIES = const(3)         # $PAIR062 sends without an ack before giving up (until it changes)
+
+# GST (decision 261231-196): $PAIR062,8,1 while gst_on; the AG3335M firmware
+# of the C706 acknowledged it and printed $GNGST at 1 Hz (verified on hardware
+# 2026-12-31). Off by default in the receiver ($PAIR063,8 -> 0).
+GST_TRIES = const(3)
+
+# output check (decision 261231-199)
+GUARD_GRACE_MS = const(3000)  # after a command: what comes is not held against the receiver
+GUARD_STRIKES = const(2)      # GSV epochs out of step, in a row, before it counts
+GST_MISS_EPOCHS = const(5)    # epochs with a fix but without GST while it is on
+GSV_MISS_TIMES = const(3)     # GSV missing for this many of its periods (plus 2 epochs)
+OWN_RESTART_MS = const(10000) # a $PAIR021 this soon after our own restart is ours
+GUARD_WINDOW_MS = 3600000     # corrections are counted over the last hour
+GUARD_CAP = const(6)          # at most this many corrections in it
+# wait after the last correction before the n-th one in the hour (n = 1..5)
+GUARD_GAP_MS = (0, 10000, 30000, 60000, 120000, 300000)
+WHY_TRIM = const(1)
+WHY_GSV_FAST = const(2)
+WHY_GSV_SLOW = const(4)
+WHY_GST = const(8)
+WHY_SYS = const(16)
+WHY_RESTART = const(32)
+WHY_TEXT = ((WHY_RESTART, "restart banner"), (WHY_GSV_FAST, "GSV too often"),
+            (WHY_GSV_SLOW, "GSV too rare"), (WHY_GST, "GST missing"),
+            (WHY_SYS, "a constellation that is off"))
+
+# constellation search mode ($PAIR066 set / $PAIR067 query, decision
+# 261231-197). Fields: GPS, GLONASS, Galileo, BeiDou, QZSS, reserved (0).
+# Sources: Quectel LC29H Series GNSS Protocol Specification V1.3, 2.4.15 /
+# 2.4.16, and LC26G & LC76G & LC86G GNSS Protocol Specification V1.4, 2.4.16 /
+# 2.4.17 (the same command on the Airoha AG3335 / AG3352 family). On the C706
+# (verified on hardware 2026-12-31; the receiver reports firmware
+# AG3335M_V3.1.3, dual band on): default 1,1,1,1,1,0; an accepted set is acked
+# $PAIR001,066,1 then ,0, the receiver restarts and its fix is back within
+# about 7 s; any other set gets result 4 and nothing changes; the set survives
+# $PAIR650 parking but not the nRF hard reset (back to the default).
+SEARCH_ORDER = (SYS_GPS, SYS_GLONASS, SYS_GALILEO, SYS_BEIDOU, SYS_QZSS)
+SEARCH_ALL = const(0x3E)      # bits 1..5: GPS, GLONASS, Galileo, BeiDou, QZSS
+_G = 1 << SYS_GPS
+_R = 1 << SYS_GLONASS
+_E = 1 << SYS_GALILEO
+_C = 1 << SYS_BEIDOU
+_J = 1 << SYS_QZSS
+# the sets the C706's receiver accepted (all 16 with GPS and 4 without were
+# tried, 2026-12-31): GLONASS only with Galileo and BeiDou, GPS never alone
+SEARCH_SETS = (_G | _R | _E | _C | _J, _G | _R | _E | _C, _G | _E | _C | _J, _G | _E | _C,
+               _G | _E | _J, _G | _E, _G | _C | _J, _G | _C, _C | _J, _C)
+SYS_TRIES = const(3)          # rounds without an answer before "no answer"
+SYS_SETTLE_MS = const(4000)   # after an accepted $PAIR066: the receiver restarts
+SYS_REPLY_MS = const(600)     # wait for the $PAIR067 reply after its ack
 
 # power modes ($PAIR732, c706.power setting "gnss_power")
 POWER_MODES = ("normal", "save")
@@ -152,6 +227,23 @@ def fix_label(code):
     if code is None or code < 0 or code >= len(FIX_LABELS):
         return FIX_LABELS[0]
     return FIX_LABELS[code]
+
+
+def search_body(mask):
+    """$PAIR066 body for a system mask (bit SYS_*): GPS is always on."""
+    mask |= 1 << SYS_GPS
+    return "PAIR066,%d,%d,%d,%d,%d,0" % tuple(1 if mask & (1 << s) else 0 for s in SEARCH_ORDER)
+
+
+def systems_text(mask, sep=", "):
+    """"GPS, Galileo, BeiDou" for a system mask (None: "")."""
+    if mask is None:
+        return ""
+    out = []
+    for s in SEARCH_ORDER:
+        if mask & (1 << s):
+            out.append(SYS_NAMES[s])
+    return sep.join(out)
 
 
 def _hexval(c):
@@ -479,6 +571,11 @@ class Gnss:
         self.acc_method = None         # "GST" or "HDOP"
         self._acq_ms = None            # acquisition start (first sentence, wake, restart)
         self.ttff_s = None
+        self.fix_start_ms = None       # start of the current fix (None: no fix)
+        self.fix_last_ms = None        # last epoch with a fix
+        self.gst_smaj = None           # GST error ellipse, 1-sigma m, orientation deg from north
+        self.gst_smin = None
+        self.gst_orient = None
         self.last_pair = None
         self._lock = asyncio.Lock()
         self.parked = False
@@ -494,6 +591,48 @@ class Gnss:
         self._sky_ms = None            # want_sky(): a sky view polled then
         self._rate_want = None
         self._rate_tries = 0
+        self.gst_on = False            # True (the app): ask for GST every fix
+        self.gst_rate = None           # acknowledged $PAIR062,8 rate (None: unknown)
+        self.gst_result = None
+        self._gst_tries = 0
+        # output trim (decision 261231-198)
+        self.trim = False              # True (the app): GLL, VTG, ZDA off
+        self.trim_rates = {}           # type -> acknowledged rate (absent: unknown)
+        self.trim_result = None        # last result of a trim command
+        self._trim_tries = {}
+        self.gsv_idle = None           # GSV rate with nothing shown (the app: 0); None: gsv_slow
+        self._view_ms = None           # want_view(): the in-view count was read then
+        self.output_defaults = False   # True (the self-test rig): $PAIR062,-1,0 once
+        self.defaults_result = None
+        self._defaults_tries = 0
+        # output check (decision 261231-199)
+        self.guard = True              # watch the output and correct it
+        self.corrections = 0           # configurations sent again (since start)
+        self.guard_capped = 0          # corrections not made: GUARD_CAP reached
+        self.guard_last = None         # text of the last correction's reasons
+        self._why = 0                  # evidence since the last correction (WHY_*)
+        self._why_trim = 0             # trimmed types seen (bit = type)
+        self._fixes = []               # ticks of the corrections within the hour
+        self._capped = False
+        self._cmd_ms = None            # last command sent (grace)
+        self._own_restart_ms = None    # last restart we caused ($PAIR066, 004..007)
+        self._ep = 0                   # navigation epochs (new RMC / GGA times)
+        self._gsv_ep = -1              # epoch of the last GSV
+        self._gst_miss = 0             # epochs with a fix since the last GST (or its ack)
+        self._gsv_strikes = 0
+        # constellations ($PAIR066 / $PAIR067): wanted mask, what the receiver
+        # reported, and how the last attempt went (systems_state: None nothing
+        # asked, "pending", "ok" read back as wanted, "refused" (systems_result
+        # holds the code), "no answer", "mismatch" read back otherwise,
+        # "unchecked" accepted but the query got no reply)
+        self.systems_want = None
+        self.systems = None
+        self.systems_state = None
+        self.systems_result = None
+        self.systems_replies = 0       # $PAIR067 replies parsed
+        self.systems_restarts = 0      # accepted $PAIR066 (each restarts the receiver)
+        self._sys_tries = 0
+        self.sys_settle_ms = SYS_SETTLE_MS
         # run-time counters for c706.diag.perf (reset there): time reader()
         # spent in feed(), its longest call, the longest line in process()
         self.busy_us = 0
@@ -519,6 +658,10 @@ class Gnss:
     def _put(self, ch, v):
         if self.tel is not None and v is not None:
             self.tel.put(ch, v)
+
+    def _put_none(self, ch):
+        if self.tel is not None:
+            self.tel.put(ch, None)
 
     def _fault(self, what, n, e):
         """An exception the reader carries on from: kept for the diagnostics,
@@ -635,7 +778,12 @@ class Gnss:
             self._gst(now)
             self._quality(now)
         elif t0 == 0x56 and t1 == 0x54 and t2 == 0x47:    # VTG
+            self._trimmed(NMEA_VTG, now)
             self._vtg(now)
+        elif t0 == 0x47 and t1 == 0x4C and t2 == 0x4C:    # GLL
+            self._trimmed(NMEA_GLL, now)
+        elif t0 == 0x5A and t1 == 0x44 and t2 == 0x41:    # ZDA
+            self._trimmed(NMEA_ZDA, now)
         return True
 
     # ---- field access (no allocation apart from the numbers) -----------------
@@ -831,6 +979,9 @@ class Gnss:
             return
         self._tod = tod
         self._gsa_mask = 0
+        self._ep += 1
+        if self.guard:
+            self._epoch_checks()
         if self._gsv_since:
             self._gsv_since = False
             self._no_gsv = 0
@@ -871,6 +1022,7 @@ class Gnss:
         if sys and not self._gsa_mask & (1 << sys):
             self._gsa_mask |= 1 << sys
             sky.clear_used(sys)
+        last = -1
         for f in range(3, 15):
             prn = self._int(f)
             if prn is None:
@@ -880,6 +1032,10 @@ class Gnss:
                 sky.bad += 1
                 continue
             s = code >> 8
+            if s != last:
+                last = s
+                if self.guard:
+                    self._system_seen(s, now)     # used in the fix: searched
             if not self._gsa_mask & (1 << s):
                 self._gsa_mask |= 1 << s
                 sky.clear_used(s)
@@ -914,9 +1070,14 @@ class Gnss:
             if self._view.get(key) != n:
                 self._view[key] = n
                 self._sum_view()
+        tsys = _talker_sys(t0, t1)
+        if self.guard:
+            if self._gsv_ep != self._ep:
+                self._gsv_epoch(self.ticks())
+            if tsys >= SYS_GLONASS:
+                self._system_seen(tsys)
         if self.sky_on_demand and not self._sky_shown():
             return                  # the in-view count only: nothing shows the table
-        tsys = _talker_sys(t0, t1)
         sky = self.sky
         g = tsys * 16 + sig
         mark = (sky.cycle & 0x7F) | 0x80
@@ -993,7 +1154,11 @@ class Gnss:
         self.gst_lat = la
         self.gst_lon = lo
         self.gst_alt = self._num(8)
+        self.gst_smaj = self._num(3)
+        self.gst_smin = self._num(4)
+        self.gst_orient = self._num(5)
         self._gst_ms = now
+        self._gst_miss = 0
 
     def _fix_code(self, now):
         q = self.quality
@@ -1038,6 +1203,12 @@ class Gnss:
                 meth = "HDOP"
         self.est_acc = acc
         self.acc_method = meth
+        if has:
+            if self.fix_start_ms is None:
+                self.fix_start_ms = now
+            self.fix_last_ms = now
+        else:
+            self.fix_start_ms = None
         if has and self.ttff_s is None and self._acq_ms is not None:
             self.ttff_s = ticks_diff(now, self._acq_ms) / 1000.0
         tel = self.tel
@@ -1057,6 +1228,23 @@ class Gnss:
         if now is None:
             now = self.ticks()
         return ticks_diff(now, self._acq_ms) / 1000.0
+
+    def gst_fresh(self, now=None):
+        """True while the last GST is under GST_MAX_AGE_MS old."""
+        if self._gst_ms is None:
+            return False
+        return ticks_diff(self.ticks() if now is None else now, self._gst_ms) < GST_MAX_AGE_MS
+
+    def fix_age_s(self, now=None):
+        """(held, s): (True, seconds the current fix has lasted), (False,
+        seconds since the last fix), or (False, None) without any fix yet."""
+        if now is None:
+            now = self.ticks()
+        if self.fix_type != FIX_NONE and self.fix_start_ms is not None:
+            return True, ticks_diff(now, self.fix_start_ms) / 1000.0
+        if self.fix_last_ms is None:
+            return False, None
+        return False, ticks_diff(now, self.fix_last_ms) / 1000.0
 
     def sats_used(self):
         """Satellites used in the fix: the GSA flags, else GGA's count."""
@@ -1102,6 +1290,27 @@ class Gnss:
             if cmd is not None and res is not None:
                 self._acks[cmd] = res
             return
+        if self._fe[0] - a == 7 and self.line[a + 4] == 0x30 and self.line[a + 5] == 0x32 \
+                and self.line[a + 6] == 0x31:
+            # $PAIR021,<version>,...: printed when the receiver starts (we
+            # never ask for it): a restart of any cause (decision 261231-199)
+            if self.guard:
+                self._restart_seen(self.ticks())
+        elif self._fe[0] - a == 7 and self.line[a + 4] == 0x30 and self.line[a + 5] == 0x36 \
+                and self.line[a + 6] == 0x37 and self.nf >= 6:
+            # $PAIR067,<GPS>,<GLONASS>,<Galileo>,<BeiDou>,<QZSS>,<reserved>
+            # (QZSS may be any non-zero value when on)
+            m = 0
+            for k in range(5):
+                v = self._int(1 + k)
+                if v is None:
+                    m = -1
+                    break
+                if v:
+                    m |= 1 << SEARCH_ORDER[k]
+            if m >= 0:
+                self.systems = m
+                self.systems_replies += 1
         self.last_pair = bytes(self.line[a:self._fe[self.nf - 1]])
 
     # ---- tasks ---------------------------------------------------------------------
@@ -1171,7 +1380,12 @@ class Gnss:
                     t = asyncio.create_task(self.reader())
                 if self._mode_pending and self._mode_tries < MODE_TRIES:
                     await self.apply_power_mode()
+                self.guard_step()
+                await self.apply_defaults()
+                await self.apply_systems()
+                await self.apply_trim()
                 await self.apply_gsv_rate()
+                await self.apply_gst()
                 await asyncio.sleep(MODE_RETRY_S if self._mode_pending else 1)
         finally:
             t.cancel()
@@ -1193,11 +1407,28 @@ class Gnss:
             now = self.ticks()
         return ticks_diff(now, self._sky_ms) < SKY_HOLD_MS
 
+    def want_view(self, now=None):
+        """The in-view count is on screen (the "IN VIEW" field reads it,
+        c706.telemetry.sources ON_READ): GSV every gsv_slow fixes for the
+        next SKY_HOLD_MS, then gsv_idle (decision 261231-198)."""
+        self._view_ms = self.ticks() if now is None else now
+
+    def _count_shown(self, now=None):
+        if self._view_ms is None:
+            return False
+        if now is None:
+            now = self.ticks()
+        return ticks_diff(now, self._view_ms) < SKY_HOLD_MS
+
     def gsv_rate_wanted(self, now=None):
         """The GSV rate the receiver should have now (None: leave it alone)."""
         if not self.gsv_slow:
             return None
-        return 1 if self._sky_shown(now) else self.gsv_slow
+        if self._sky_shown(now):
+            return 1
+        if self.gsv_idle is not None and not self._count_shown(now):
+            return self.gsv_idle
+        return self.gsv_slow
 
     async def apply_gsv_rate(self):
         """Send $PAIR062,3,<rate> when the wanted rate differs from the
@@ -1216,11 +1447,305 @@ class Gnss:
         self.gsv_rate_result = r
         if r == 0:
             self.gsv_rate = w
-            self._log("GSV every %d fix%s" % (w, "" if w == 1 else "es"))
+            self._gsv_ep = self._ep
+            self._gsv_strikes = 0
+            if w == 0:
+                # no count until GSV comes back: none rather than an old one
+                self._view.clear()
+                self.sats_view = 0
+                self._put_none("sats_view")
+                self._log("GSV off")
+            else:
+                self._log("GSV every %d fix%s" % (w, "" if w == 1 else "es"))
         elif r is not None:
             self._rate_tries = RATE_TRIES          # refused: do not insist
             self._log("GSV rate %d: result %s" % (w, r))
         return r
+
+    # ---- GST (decision 261231-196) -------------------------------------------------
+
+    async def apply_gst(self):
+        """$PAIR062,8,1 once while gst_on and the receiver has not acknowledged
+        it; GST_TRIES sends without an ack, a refusal is not repeated."""
+        if not self.gst_on or self.gst_rate == 1 or self.baud is None or self.parked:
+            return None
+        if self._gst_tries >= GST_TRIES:
+            return None
+        self._gst_tries += 1
+        r = await self.set_nmea_rate(NMEA_GST, 1)
+        self.gst_result = r
+        if r == 0:
+            self.gst_rate = 1
+            self._gst_miss = 0
+            self._log("GST every fix")
+        elif r is not None:
+            self._gst_tries = GST_TRIES
+            self._log("GST: result %s" % r)
+        return r
+
+    # ---- output trim (decision 261231-198) ------------------------------------------
+
+    async def apply_trim(self):
+        """$PAIR062,<type>,0 for GLL, VTG and ZDA while `trim` is on and the
+        receiver has not acknowledged it; RATE_TRIES sends each without an
+        ack, a refusal is not repeated. Returns the last result or None."""
+        if not self.trim or self.baud is None or self.parked:
+            return None
+        r = None
+        sent = False
+        for t in TRIM_TYPES:
+            if self.trim_rates.get(t) == 0:
+                continue
+            n = self._trim_tries.get(t, 0)
+            if n >= RATE_TRIES:
+                continue
+            self._trim_tries[t] = n + 1
+            sent = True
+            r = await self.set_nmea_rate(t, 0)
+            self.trim_result = r
+            if r == 0:
+                self.trim_rates[t] = 0
+            elif r is not None:
+                self._trim_tries[t] = RATE_TRIES
+                self._log("%s off: result %s" % (TRIM_NAMES[t], r))
+        if sent and self.trimmed():
+            self._log("GLL, VTG, ZDA off")
+        return r
+
+    def trimmed(self):
+        """True once the receiver acknowledged every trimmed type off."""
+        for t in TRIM_TYPES:
+            if self.trim_rates.get(t) != 0:
+                return False
+        return True
+
+    async def apply_defaults(self):
+        """$PAIR062,-1,0 once while output_defaults (the self-test rig): every
+        sentence at the receiver's default rate (GSV every fix, GLL, VTG, ZDA
+        on, GST off; verified on hardware 2026-12-31)."""
+        if not self.output_defaults or self.baud is None or self.parked:
+            return None
+        if self.defaults_result == 0 or self._defaults_tries >= RATE_TRIES:
+            return None
+        self._defaults_tries += 1
+        r = await self.command("PAIR062,%d,0" % NMEA_DEFAULTS, ack=62)
+        self.defaults_result = r
+        if r == 0:
+            self.gsv_rate = 1
+            self.gst_rate = 0
+            for t in TRIM_TYPES:
+                self.trim_rates[t] = 1
+            self._log("receiver output at its defaults")
+        elif r is not None:
+            self._defaults_tries = RATE_TRIES
+        return r
+
+    def _forget_output(self):
+        """Every output rate unknown: run() sends them again."""
+        self.gsv_rate = None
+        self._rate_tries = 0
+        self.gst_rate = None
+        self._gst_tries = 0
+        self.trim_rates = {}
+        self._trim_tries = {}
+        if self.output_defaults:
+            self.defaults_result = None
+            self._defaults_tries = 0
+        self._gsv_strikes = 0
+
+    # ---- output check (decision 261231-199) ----------------------------------------
+
+    def _quiet(self, now):
+        """True within GUARD_GRACE_MS of the last command (or before any)."""
+        return self._cmd_ms is None or ticks_diff(now, self._cmd_ms) < GUARD_GRACE_MS
+
+    def _trimmed(self, t, now):
+        if self.guard and self.trim and self.trim_rates.get(t) == 0 and not self.parked \
+                and not self._quiet(now):
+            self._why |= WHY_TRIM
+            self._why_trim |= 1 << t
+
+    def _gsv_epoch(self, now):
+        """The first GSV of an epoch: is it as often as the rate says?"""
+        gap = self._ep - self._gsv_ep if self._gsv_ep >= 0 else 0
+        self._gsv_ep = self._ep
+        w = self.gsv_rate
+        if not self.gsv_slow or w is None or self.parked or self._quiet(now):
+            self._gsv_strikes = 0
+            return
+        if w == 0 or (w >= 3 and 0 < gap < w - 1):
+            why = WHY_GSV_FAST
+        elif w <= 2 and gap > 2 * w:
+            why = WHY_GSV_SLOW
+        else:
+            self._gsv_strikes = 0
+            return
+        self._gsv_strikes += 1
+        if self._gsv_strikes >= GUARD_STRIKES:
+            self._why |= why
+
+    def _epoch_checks(self):
+        """Once per epoch: GSV or GST missing for longer than their rates allow."""
+        if self.parked:
+            return
+        w = self.gsv_rate
+        ep = self._ep
+        now = None
+        if self.gsv_slow and w and self._gsv_ep >= 0 and ep - self._gsv_ep > GSV_MISS_TIMES * w + 2:
+            now = self.ticks()
+            if not self._quiet(now):
+                self._why |= WHY_GSV_SLOW
+        if self.valid:                  # GST is counted only while there is a fix
+            self._gst_miss += 1
+        if self.gst_on and self.gst_rate == 1 and self._gst_miss > GST_MISS_EPOCHS:
+            if now is None:
+                now = self.ticks()
+            if not self._quiet(now):
+                self._why |= WHY_GST
+
+    def _system_seen(self, sys, now=None):
+        """A satellite of `sys` is listed: is that system searched?"""
+        want = self.systems_want
+        if want is None or self.systems_state != "ok" or sys < SYS_GLONASS or sys > SYS_QZSS:
+            return
+        if not want & (1 << sys) and not self.parked \
+                and not self._quiet(self.ticks() if now is None else now):
+            self._why |= WHY_SYS
+
+    def _restart_seen(self, now):
+        o = self._own_restart_ms
+        if o is not None and ticks_diff(now, o) < OWN_RESTART_MS:
+            return
+        if self._quiet(now) or self.parked:
+            return                  # before the first command (boot, wake) or just after one
+        if self.trim or self.gsv_slow or self.gst_on or self.systems_want is not None:
+            self._why |= WHY_RESTART
+
+    def guard_reasons(self, why=None, trim=None):
+        """The evidence as words: "GLL, ZDA on, GST missing"."""
+        why = self._why if why is None else why
+        trim = self._why_trim if trim is None else trim
+        out = []
+        if why & WHY_TRIM:
+            names = [TRIM_NAMES[t] for t in TRIM_TYPES if trim & (1 << t)]
+            out.append(", ".join(names) + " on")
+        for bit, text in WHY_TEXT:
+            if why & bit:
+                out.append(text)
+        return ", ".join(out)
+
+    def guard_step(self, now=None):
+        """Called by run() about once a second: when the receiver's output
+        differs from its configuration, send all of it again (rates, and the
+        constellations read back first). Rate-limited: GUARD_GAP_MS between
+        corrections, at most GUARD_CAP in GUARD_WINDOW_MS; one log line per
+        correction, one when the cap is reached. True when it corrected."""
+        why = self._why
+        if not why or not self.guard or self.parked or self.baud is None:
+            return False
+        if now is None:
+            now = self.ticks()
+        fixes = self._fixes
+        while fixes and ticks_diff(now, fixes[0]) >= GUARD_WINDOW_MS:
+            fixes.pop(0)
+        n = len(fixes)
+        if n >= GUARD_CAP:
+            if not self._capped:
+                self._capped = True
+                self._log("receiver output differs again (%s); %d corrections in the last hour, "
+                          "none until an hour after the first" % (self.guard_reasons(), n))
+            self.guard_capped += 1
+            self._why = 0
+            self._why_trim = 0
+            return False
+        if n and ticks_diff(now, fixes[-1]) < GUARD_GAP_MS[n]:
+            return False                         # evidence kept: corrected when the wait ends
+        self._capped = False
+        fixes.append(now)
+        self.corrections += 1
+        text = self.guard_reasons()
+        self.guard_last = text
+        self._log("receiver output differs (%s): configuration sent again (%d in the last hour)"
+                  % (text, n + 1))
+        self._why = 0
+        self._why_trim = 0
+        self._forget_output()
+        self._recheck_systems()
+        self._cmd_ms = now                       # grace until the new settings take
+        return True
+
+    # ---- constellations (decision 261231-197) --------------------------------------
+
+    def request_systems(self, mask):
+        """Search these systems (mask of 1 << SYS_*; GPS is always added).
+        run() reads the receiver's set ($PAIR067) and sends $PAIR066 only when
+        it differs; .systems_state says how it went."""
+        mask = (mask | (1 << SYS_GPS)) & SEARCH_ALL
+        if mask == self.systems_want and self.systems_state is not None:
+            return
+        self.systems_want = mask
+        self.systems_state = "pending"
+        self.systems_result = None
+        self._sys_tries = 0
+
+    def _recheck_systems(self):
+        if self.systems_want is not None:
+            self.systems_state = "pending"
+            self._sys_tries = 0
+
+    async def query_systems(self):
+        """$PAIR067: the receiver's systems mask, or None without a reply."""
+        n = self.systems_replies
+        r = await self.command("PAIR067")
+        if r != 0:
+            return None
+        waited = 0
+        while self.systems_replies == n and waited < SYS_REPLY_MS:
+            await asyncio.sleep(0.02)
+            waited += 20
+        return self.systems if self.systems_replies != n else None
+
+    async def apply_systems(self):
+        """One step towards systems_want (called by run() about once a second):
+        query, $PAIR066 when the receiver's set differs, query again after its
+        restart. Returns the state, or None when there is nothing to do."""
+        want = self.systems_want
+        if want is None or self.systems_state != "pending" or self.baud is None or self.parked:
+            return None
+        if self._sys_tries >= SYS_TRIES:
+            self.systems_state = "no answer"
+            self._log("systems: no answer")
+            return self.systems_state
+        self._sys_tries += 1
+        have = await self.query_systems()
+        if have is not None and have == want:
+            self.systems_state = "ok"
+            return self.systems_state
+        # an accepted set restarts the receiver: its $PAIR021 line can come
+        # before the ack is handled here
+        self._own_restart_ms = self.ticks()
+        r = await self.command(search_body(want))
+        if r is None:
+            return None                         # tried again on the next call
+        self.systems_result = r
+        if r != 0:
+            self.systems_state = "refused"
+            self._log("systems %s: result %s" % (systems_text(want, "+"), r))
+            return self.systems_state
+        # accepted: the receiver restarts and looks for the new set
+        self.systems_restarts += 1
+        self._own_restart_ms = self.ticks()
+        self.restart_ttff()
+        await asyncio.sleep(self.sys_settle_ms / 1000)
+        have = await self.query_systems()
+        if have is None:
+            self.systems_state = "unchecked"
+        elif have == want:
+            self.systems_state = "ok"
+        else:
+            self.systems_state = "mismatch"
+        self._log("systems %s: %s" % (systems_text(want, "+"), self.systems_state))
+        return self.systems_state
 
     # ---- power (battery review H3 / M3) ------------------------------------------
     # Source: Quectel LC26G(AB)&LC76G&LC86G Series GNSS Protocol Specification
@@ -1259,8 +1784,8 @@ class Gnss:
         return r
 
     def wake(self):
-        self.gsv_rate = None           # the receiver may come back with its defaults
-        self._rate_tries = 0
+        self._forget_output()          # the receiver may come back with its defaults
+        self._recheck_systems()        # kept while parked on the C706: one query
         self.parked = False
         if self.power is not None:
             self.power(1)
@@ -1268,9 +1793,12 @@ class Gnss:
             self.restart_ttff()
 
     def hard_reset(self):
-        """Vendor GpsHdRst through the nRF (E2 02 07 .. 02)."""
-        self.gsv_rate = None
-        self._rate_tries = 0
+        """Vendor GpsHdRst through the nRF (E2 02 07 .. 02). The receiver comes
+        back with its default output rates and constellations (verified on
+        hardware 2026-12-31): they are sent again."""
+        self._forget_output()
+        self._recheck_systems()
+        self._own_restart_ms = self.ticks()
         if self.power is not None:
             self.power(2)
         self.restart_ttff()
@@ -1290,9 +1818,11 @@ class Gnss:
             ack = int(body[4:7])
         if 4 <= ack <= 7:              # hot / warm / cold / full cold restart
             self.restart_ttff()
+            self._own_restart_ms = self.ticks()
         async with self._lock:
             if ack in self._acks:
                 del self._acks[ack]
+            self._cmd_ms = self.ticks()
             self.uart.write(frame if frame is not None else gnss_aid.pair_frame(body))
             waited = 0
             while waited < timeout_ms:
@@ -1428,9 +1958,9 @@ class Gnss:
         return "sent" if self.epo_sent == gnss_aid.GPS_RECORDS else "partial"
 
     async def set_nmea_rate(self, kind, rate):
-        """$PAIR062,<kind>,<rate>: output `kind` every `rate` fixes (0 = off).
-        kind: NMEA_GGA 0, NMEA_GSA 2, NMEA_GSV 3, NMEA_RMC 4, NMEA_GST 8 (the
-        GST number is assumed from the Airoha PAIR numbering; untested)."""
+        """$PAIR062,<kind>,<rate>: output `kind` every `rate` fixes (0 = off,
+        1..20). kind: NMEA_GGA 0, NMEA_GLL 1, NMEA_GSA 2, NMEA_GSV 3,
+        NMEA_RMC 4, NMEA_VTG 5, NMEA_ZDA 6, NMEA_GST 8."""
         return await self.command("PAIR062,%d,%d" % (kind, rate))
 
     async def vendor_init(self):

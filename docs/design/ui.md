@@ -1,6 +1,6 @@
 # UI and app
 
-The application layer: pages of data fields, the map and music pages, menus and
+The application layer: pages of data fields, the map, music and GNSS pages, menus and
 settings on the device, popups, the status bar, and the `App` object that wires
 telemetry, ride, recorder, input and drawing together.
 
@@ -261,7 +261,8 @@ legibility floor) with an ellipsis.
 | body_bold | 28b 24b 21b 18b | status values, notification title, "No phone connected" |
 | small | 18 16 | menu values, second lines, popup and banner text, album |
 | cap / bar | 18b 16b | field captions, status section headings, summary labels |
-| big | 38b 32b 28b 24b | lap banner, music title |
+| big | 38b 32b 28b 24b | lap banner, navigation messages, GNSS field header |
+| song | 38b 32b 28b 24b 21b | music title (wrapped, up to four lines) |
 
 Floors: 16 px for what is read while riding, 18 px for menu rows and titles;
 ui14 is not used for fitted text. Field digits keep their own ladder
@@ -629,7 +630,17 @@ is flushed. Not measured on a C706.
   white edge; night arrow amber.
 - Music page (`ui/pages/music.py`): title, artist, album, progress, previous /
   play-pause / next and volume buttons; page menu has the same commands. Talks
-  only to `c706.phone.media` (below).
+  only to `c706.phone.media` (below). The title wraps onto as many lines as fit
+  (two of 38 px down to four of 21 px; the album line gives way first; decision
+  270101-105700-203), golden `music_long_title.png`.
+- GNSS page (`ui/pages/gnss.py`, decision 261231-142900-195, [gnss-page.md](gnss-page.md)):
+  fix, used / in view, fix time and TTFF; a sky plot with the satellites in their
+  constellation's shape and colour (filled when used); the horizontal error drawn to scale
+  (the receiver's GST ellipse, or HDOP x 3 m labelled "estimate") with HDOP, PDOP, VDOP;
+  used / in view per constellation; L1 and L5 C/N0 columns. Not a default page; page menu:
+  GNSS settings, Edit this page (Sky plot North up / Heading up). Goldens
+  `gnss_page_day.png`, `gnss_page_night.png`. The same drawing is in Menu > GNSS >
+  Satellites under a title bar (decision 270101-105700-202, `gnss_satellites_day.png`).
 - Ride summary (`ui/pages/summary.py`, decision 261229-165631-76): shown after
   saving. The summary is read back from the finished FIT file
   (`App.ride_summary`, the same as the ride history's record) and drawn as
@@ -747,7 +758,9 @@ is flushed. Not measured on a C706.
 
 List menus of items (submenu, action, toggle, choice, number, info) with a
 choice list and a number editor. Tree: Sounds On / Off (the quick switch: closes
-the menu and shows "Sounds off" / "Sounds on", decision 261229-084205-54); page items (on a
+the menu and shows "Sounds off" / "Sounds on", decision 261229-084205-54); page items between
+two group lines (a 3 px muted line under Sounds and under the last page item, `Item(sep=True)`,
+decision 270101-105700-201; on a
 map page: Zoom mode, Map orientation, Map labels, Edit this page, the bars item when set, and the map data
 notice as an information row); Pages (page editor); Rider
 profile (max / resting / threshold HR, HR zone basis, FTP, weight, sex, birth
@@ -765,7 +778,8 @@ ever asked at the start, [ebike.md](ebike.md); goldens `menu_ride_default_type.p
 resume speed, auto lap, clock
 format, time zone in 15-minute steps, Alerts and safety: touch while riding,
 close menus after, moving while not started, moving while paused, sensor / GNSS /
-battery alerts); Sensors;
+battery alerts); Sensors; GNSS (constellation switches with GPS always on, and what the
+receiver did: [gnss-page.md](gnss-page.md), decision 261231-142900-197);
 Status; About; Self-test (restarts); Power off. "Navigation" comes after Routes
 (`ui/nav_ui.py`: the pending route, Stop navigation, Recent destinations, Postcode (with a
 postcode file installed: the keyboard, then the preview; [postcodes.md](postcodes.md)),
@@ -833,8 +847,8 @@ Page editor: list of pages with layout thumbnails; per page: layout (picker with
 thumbnails), map field count, orientation and labels, each field (data source by
 category, unit, style, graph window; for `gnss_sky` "Sky plot" North up / Heading up, and
 the source is offered only in cells where `gnss_view.fits(w, h)`), move earlier / later, remove (confirmed);
-add a data, map or music page. Every change validates and saves pages.json and
-rebuilds the page screens.
+add a data, map, music or GNSS page (a GNSS page has "Sky plot" North up / Heading up).
+Every change validates and saves pages.json and rebuilds the page screens.
 
 Files (`config.py`): `<root>/c706/config/pages.json` (schema in architecture.md;
 `validate()` repairs anything unknown: bad sources dropped, layouts padded with
@@ -843,7 +857,8 @@ filler fields, styles a source cannot show turned plain, window clamped, at most
 false`, kept only when it is exactly false; a `gnss_sky` field keeps `"orient":
 "north" | "heading"`) and `settings.json` (display
 settings, only values that differ from the defaults; decision
-261227-232631-14). Profile values go to the telemetry profile.json. All writes
+261227-232631-14); a `gnss` page keeps `"orient": "heading"` (absent: north up). Profile
+values go to the telemetry profile.json. All writes
 are atomic (temp file + rename).
 
 settings.json keys (`config.SETTINGS_DEFAULTS`; unknown keys and bad values are
@@ -883,6 +898,7 @@ dropped, choices checked, numbers clamped):
 | `nav_reroute` | `true` | find a way back when off the route |
 | `nav_big`, `nav_small`, `nav_paths`, `nav_cycle`, `nav_gravel`, `nav_offroad` | 1, 2, 1, 2, 0, 0 | road preferences: 0 None, 1 Less, 2 More |
 | `nav_steps` | `false` | allow steps and ferries |
+| `gnss_glonass`, `gnss_galileo`, `gnss_beidou`, `gnss_qzss` | `true` | constellations the receiver searches besides GPS (Menu > GNSS; the switches keep to the sets the receiver takes, [gnss-page.md](gnss-page.md)) |
 
 Board defaults (`config.BOARD_DEFAULTS`, by `hal.board`) replace some defaults:
 the simulator (`sim`) has `hr_bar` and `power_bar` on, and `sim` and `test`

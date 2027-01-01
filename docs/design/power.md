@@ -89,7 +89,13 @@ Not verified: the current saved, BLE stability, switch overhead.
   (Quectel LC76G protocol spec V1.1, 2.3.53). Untested on the AG3352Q.
 - No band setting: the protocol has no L1/L5 selection, and whether this receiver tracks L5 is
   open (review O3).
-- Not done: turning GSV/GSA off outside the GNSS screen (review M3, performance review).
+- NMEA trim (decision 261231-155600-198): GLL, VTG, ZDA off, GSV off unless a sky view or the
+  IN VIEW field is on screen; 779 to 462 bytes/s from the receiver (verified on hardware
+  2026-12-31). GSA stays (the fix dimension, DOPs and used flags). The current saved is not
+  measured: the C706 has no current sensing (below).
+- Constellations: GPS + Galileo + BeiDou by default (decision 261231-155600-200). Its current
+  against every system is not measurable on the C706; Quectel's figures are in gnss-page.md
+  ("Which systems"). No saving is claimed.
 
 ## Power source (decision 261228-212656-42)
 

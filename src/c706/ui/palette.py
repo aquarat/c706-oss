@@ -34,6 +34,12 @@ What lives here (all (r, g, b) tuples, map colours 0xRRGGBB):
                              overlays; the base map keeps c706.maps.style)
   grade_rgb(theme, palette)  climb grade bands (route profile, climb fields):
                              power zones 3..7, then the flat grey
+  SYSTEMS[palette][theme]    GNSS constellation colours of the GNSS page
+                             (c706.ui.pages.gnss, decision 261231-195),
+                             index = c706.devices.gnss SYS_* (0 unused):
+                             GPS blue, GLONASS orange, Galileo teal, BeiDou
+                             black (day) / white (night), QZSS magenta,
+                             NavIC brown / lavender, SBAS grey; system_rgb()
 
 Meaning never rests on hue alone: zones also step in lightness (>= 12 L*
 between neighbours) and carry "Z4" badges, the status bar uses shapes (dot,
@@ -178,6 +184,27 @@ MAP = {
     },
 }
 
+# GNSS constellations (decision 261231-195), index = SYS_*: unused, GPS,
+# GLONASS, Galileo, BeiDou, QZSS, NavIC, SBAS. GPS, GLONASS, Galileo and BeiDou
+# (the four seen outside Asia) stay >= 15 dE00 apart under normal, protan,
+# deutan and tritan simulation and >= 3:1 on the background, so the standard
+# set serves the red-green and blue-yellow palettes too; the page also gives
+# every system its own mark shape and letter (tests/test_ui_palette.py).
+SYSTEMS = {
+    "standard": {
+        "day": ((0, 0, 0), (0, 60, 150), (170, 90, 0), (0, 140, 120), (30, 30, 30),
+                (150, 40, 120), (110, 60, 30), (120, 120, 120)),
+        "night": ((0, 0, 0), (40, 120, 230), (255, 165, 40), (20, 200, 170), (240, 240, 240),
+                  (255, 120, 170), (200, 150, 255), (150, 150, 150)),
+    },
+    "contrast": {
+        "day": ((0, 0, 0), (0, 50, 140), (150, 75, 0), (0, 110, 95), (0, 0, 0),
+                (130, 20, 100), (90, 45, 20), (90, 90, 90)),
+        "night": ((0, 0, 0), (90, 160, 255), (255, 180, 60), (60, 225, 200), (255, 255, 255),
+                  (255, 140, 190), (215, 175, 255), (180, 180, 180)),
+    },
+}
+
 # climb grade bands (< 3, 3-6, 6-9, 9-12, >= 12 %) for the route profile and
 # climb fields: power zones 3..7 of the palette, the same lightness ramp; at
 # night the darkest band of the standard ramps is lifted so it shows on black.
@@ -198,6 +225,13 @@ def grade_rgb(theme, name=None):
         out[4] = GRADE_NIGHT_TOP
     out.append(GRADE_FLAT["night" if theme == "night" else "day"])
     return tuple(out)
+
+
+def system_rgb(theme, name=None):
+    """((r, g, b) x 8) constellation colours, index = SYS_*, in the current
+    palette (or name); palettes without their own set use the standard one."""
+    p = valid(name if name is not None else _current)
+    return SYSTEMS.get(p, SYSTEMS["standard"])["night" if theme == "night" else "day"]
 
 
 def valid(name):

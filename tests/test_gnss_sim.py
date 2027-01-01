@@ -151,12 +151,14 @@ def test_live_condition_and_pair_controls():
     assert r.emu.last["condition"] == "urban"
     r.emu.set_condition("open")
     r.emu._command(gnss_emu.sentence("PAIR062,8,0").strip())     # GST off
-    r.emu._command(gnss_emu.sentence("PAIR066,1,1,1,0,0,0").strip())  # no BeiDou, QZSS
+    # GPS, Galileo, BeiDou (a set the C706's receiver takes; GPS + GLONASS +
+    # Galileo is refused, decision 261231-197)
+    r.emu._command(gnss_emu.sentence("PAIR066,1,0,1,1,0,0").strip())
     r.step(5)
     bs = bodies(r.lines)
-    assert not any(b.startswith("GNGST") or b.startswith("GBGSV") for b in bs)
+    assert not any(b.startswith("GNGST") or b.startswith("GLGSV") for b in bs)
     assert r.dev.acc_method == "HDOP"
-    assert r.dev.sky.n == len([d for d in r.dev.sky.snapshot() if d["sys"] != "BeiDou"])
+    assert r.dev.sky.n == len([d for d in r.dev.sky.snapshot() if d["sys"] != "GLONASS"])
 
 
 def test_wake_to_fix_on_virtual_time():

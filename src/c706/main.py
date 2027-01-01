@@ -205,10 +205,20 @@ def start_devices(app, hal, sup=None):
             # A-GNSS: <root>/c706/gnss/epo.bin when present (copied over USB)
             gn = Gnss(g_uart, app.tel, hal.clock, hal.clock, getattr(hal, "log", None),
                       power=power, epo_path=gnss_aid.epo_path(getattr(hal, "storage_root", None)))
-            # GSV every GSV_SLOW fixes, its satellites parsed only while a sky view
-            # is on screen (decision 261230-110)
+            # GSV every fix while a sky view is on screen (its satellites parsed
+            # only then), every GSV_SLOW fixes while the "IN VIEW" field is, off
+            # otherwise; GLL, VTG and ZDA off (decisions 261230-110, 261231-198)
             gn.sky_on_demand = True
+            gn.gsv_idle = 0
+            gn.trim = True
+            from c706.telemetry import sources as _sources
+            _sources.ON_READ["sats_view"] = gn.want_view
+            # GST every fix: the receiver's own error estimate for gnss_acc and
+            # the GNSS page (decision 261231-196); the constellations of the
+            # settings, checked and set after the baud lock (decision 261231-197)
+            gn.gst_on = True
             app.gnss = gn
+            app.apply_gnss_systems()
             out.append(("gnss", gn.run))
         except (ImportError, TypeError):
             pass

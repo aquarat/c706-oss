@@ -299,7 +299,10 @@ keys, so `load()` above is unchanged). Calibration uses `BikePower.zero_request(
 - Baud probing 115200, 921600, 460800, 230400, 9600, rotating every 2 s until a sentence
   with a valid checksum; then fixed. **c606-oss hw** (115200 on the C706)
 - Parser over a preallocated line buffer and field index arrays; RMC, GGA, GSA, GSV, GST, VTG
-  from any talker; `$PAIR001` acks. Channels: `lat`, `lon`, `gnss_alt`, `gnss_speed`,
+  from any talker; `$PAIR001` acks. With `trim` (the app) GLL, VTG and ZDA are turned off and
+  GSV comes only while a view shows satellites or their count; the driver watches the output
+  and sends its configuration again when the receiver lost it (decisions 261231-155600-198,
+  -199; [gnss-view.md](gnss-view.md)). Channels: `lat`, `lon`, `gnss_alt`, `gnss_speed`,
   `heading`, `fix` (0 / 2 / 3), `sats`, `sats_view`, `hdop`, `pdop`, `vdop`, `fix_type`,
   `gnss_acc`, `ttff`, `utc`; `hal.clock.set_gnss(t, fix)`. The time is whole seconds as an
   int: the fraction of the RMC time is dropped, because a float32 epoch has 128 s steps

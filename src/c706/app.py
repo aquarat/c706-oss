@@ -101,6 +101,10 @@ class App:
             from c706.telemetry.sources import SOURCES as sources
         self.sources = sources
         self.settings = config.Settings.load(self.root, getattr(hal, "board", None))
+        if self.settings.migrated:
+            # constellation switches of an older file kept as they were
+            # (decision 261231-200): written now, so the file says so itself
+            self._save_settings()
         palette.select(self.settings.get("palette"))   # colour vision (ui/palette.py)
         self.theme = themes.get(self.settings.get("theme"))
         if fonts is None:
@@ -622,11 +626,28 @@ class App:
             self.sound("sounds_on")          # a sample at the new volume
         elif key == "sensor_log":
             self.apply_sensor_log()
+        elif key.startswith("gnss_") and key != "gnss_power":
+            self.apply_gnss_systems()
         elif key == "palette":
             # colour vision: new theme colours at once, no restart (ui/palette.py)
             palette.select(value)
             self.theme = themes.get(self.settings.get("theme"))
             self.restyle()
+
+    def set_gnss_systems(self, mask):
+        """Menu > GNSS: the four constellation switches at once (a mask of
+        1 << SYS_*), saved and sent to the receiver."""
+        for k, bit in config.GNSS_SYS_KEYS:
+            self.settings.set(k, bool(mask & (1 << bit)))
+        self._save_settings()
+        self.apply_gnss_systems()
+
+    def apply_gnss_systems(self):
+        """Ask the receiver for the constellations of the settings (Menu >
+        GNSS; c706.devices.gnss.Gnss.request_systems, decision 261231-197)."""
+        g = getattr(self, "gnss", None)
+        if g is not None and hasattr(g, "request_systems"):
+            g.request_systems(config.gnss_mask(self.settings.get))
 
     def apply_sensor_log(self):
         """Sensor debug log on or off as the setting says (c706.diag.sensorlog)."""

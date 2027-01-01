@@ -481,3 +481,36 @@ def test_golden_map_route_and_track(tmp_path, name):
     H.ride(app, 2, start=False)
     H.settle(app)
     H.check_golden("palette_%s_map_night" % name, app.hal.display.surface)
+
+
+# ---- GNSS constellation colours (GNSS page, decision 261231-195) ----------------------
+
+SYS_DE = 15.0
+SYS_MAIN = (1, 2, 3, 4)          # GPS, GLONASS, Galileo, BeiDou
+
+
+@pytest.mark.parametrize("name", PAL.NAMES)
+@pytest.mark.parametrize("theme", ["day", "night"])
+def test_constellation_colours(name, theme):
+    cols = PAL.system_rgb(theme, name)
+    assert len(cols) == 8
+    bg = T.CHROME[theme]["bg"]
+    for c in cols[1:]:
+        assert contrast(c, bg) >= 3.0, (name, theme, c)       # marks and bars: graphics
+    # the systems seen outside Asia stay apart under every colour vision the
+    # palette serves (shapes and letters carry the system as well)
+    for mode in PAL.TARGETS[name] + (("protan", "deutan", "tritan") if name == "standard" else ()):
+        for i, j in itertools.combinations(SYS_MAIN, 2):
+            d = de(cols[i], cols[j], mode)
+            assert d >= SYS_DE, (name, theme, mode, i, j, round(d, 1))
+    # every system differs from the next at least a little for normal vision
+    for i, j in itertools.combinations(range(1, 8), 2):
+        assert de(cols[i], cols[j]) >= 8, (name, theme, i, j)
+
+
+def test_constellation_colours_on_the_theme():
+    th = T.get("night", "standard")
+    arr = th.system_colours()
+    assert arr is th.system_colours() and len(arr) == 8
+    assert arr[1] == T.rgb(*PAL.SYSTEMS["standard"]["night"][1])
+    assert PAL.system_rgb("day", "redgreen") == PAL.SYSTEMS["standard"]["day"]

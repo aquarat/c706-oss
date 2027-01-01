@@ -107,6 +107,21 @@ def _ch(name):
     return lambda tel, ride: tel.get(name)
 
 
+# Sources whose reading tells a driver the value is on screen: id -> callable()
+# with no arguments. c706.main sets "sats_view" to Gnss.want_view, so GSV
+# comes from the receiver only while something shows it (decision 261231-198).
+ON_READ = {}
+
+
+def _ch_shown(name):
+    def read(tel, ride):
+        f = ON_READ.get(name)
+        if f is not None:
+            f()
+        return tel.get(name)
+    return read
+
+
 def _rd(name):
     return lambda tel, ride: ride.get(name) if ride is not None else None
 
@@ -406,7 +421,7 @@ def _fix_type(tel, ride):
 
 
 _add("gnss_sky", "GNSS sky view", "GNSS", "text", _fix_type, category=X)
-_add("sats_view", "Satellites in view", "IN VIEW", "count", _ch("sats_view"), category=X)
+_add("sats_view", "Satellites in view", "IN VIEW", "count", _ch_shown("sats_view"), category=X)
 _add("fix_type", "GNSS fix", "FIX", "text", _fix_type, category=X)
 _add("hdop", "HDOP", "HDOP", "ratio", _ch("hdop"), category=X)
 _add("pdop", "PDOP", "PDOP", "ratio", _ch("pdop"), category=X)

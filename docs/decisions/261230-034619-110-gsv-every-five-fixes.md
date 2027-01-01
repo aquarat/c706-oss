@@ -1,6 +1,6 @@
 # GSV every 5 fixes, every fix while a sky view is shown
 
-- Status: accepted
+- Status: accepted (GSV rate while no sky view shows superseded by 261231-155600-198)
 - Decided by: agent (gnss-stall session, from performance review L2 and efficiency review E10)
 - Date: 2026-12-30
 
